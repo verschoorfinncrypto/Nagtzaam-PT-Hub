@@ -184,7 +184,7 @@ export const bodyWeights = pgTable(
 );
 
 /**
- * Groepsrooster: 12 blokken van 4 weken, elk met training A, B en C. Welke variant geldt hangt af van de weekdag
+ * Groepsrooster: 24 schema's over 8 weken (block = week, variant A = maandag, B = dinsdag–woensdag, C = donderdag–zaterdag)
  * (zie src/lib/rotation.ts). Een rij wijst naar het schema (programs zonder cliënt en zonder groep).
  */
 export const rotationSlots = pgTable(

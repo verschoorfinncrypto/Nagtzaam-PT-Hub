@@ -4,7 +4,7 @@ import { ProgramBuilder } from "@/components/ProgramBuilder";
 import { requireUser } from "@/lib/auth";
 import { getExerciseFacets, getExerciseOptions, getProgramById } from "@/lib/data";
 import { canSeeRotation, getSlot } from "@/lib/rotation";
-import { parseSlot } from "@/lib/rotation-rules";
+import { parseSlot, slotName } from "@/lib/rotation-rules";
 
 export const metadata = { title: "Roostertraining aanpassen" };
 
@@ -17,7 +17,7 @@ export default async function EditRotationSlotPage({ params }: { params: { block
   if (!slot) notFound();
   const [p, exercises, facets] = await Promise.all([getProgramById(slot.programId), getExerciseOptions(), getExerciseFacets()]);
   if (!p) notFound();
-  const label = `Blok ${key.block} · Training ${key.variant}`;
+  const label = slotName(key.block, key.variant);
   return (
     <>
       <div className="page-head">

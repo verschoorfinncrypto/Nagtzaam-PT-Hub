@@ -1,11 +1,13 @@
-// Groepsrooster: 12 blokken van 4 weken, elk met training A, B en C (circuit, groepen van max 9).
+// Groepsrooster: 24 schema's, elke training een ander schema (circuit, groepen van max 9).
+// Week 1 maandag = schema 1, week 1 dinsdag–woensdag = schema 2, week 1 donderdag–zaterdag = schema 3, week 2 maandag = schema 4, …
+// week 8 donderdag–zaterdag = schema 24; daarna begint het weer bij week 1.
 // Opbouw per training: warming-up (samen, zonder apparaten) → 4 stations bovenlichaam → 4 stations onderlichaam → buik → stretchen.
 // Alleen materiaal dat er is: cable row, lat pulldown, kabelstation, dumbbells, elastieken, yogabal, medicijnbal, box, bankjes,
 // bench press/squat station, halters, hexbars, leg extension, hamstring curl, matjes, aquabags/lunge zakken, steps, schijven.
 // Elk apparaat zit maar in één station per training. Alle namen moeten bestaan in scripts/exercise-library.mjs.
 
 // Versie van de inhoud: bij een hogere versie vervangt de seed het rooster (zie scripts/seed.mjs).
-export const ROTATION_VERSION = "3";
+export const ROTATION_VERSION = "4";
 
 const P = {
   // Bovenlichaam (elk station een eigen apparaat)
@@ -40,7 +42,7 @@ const STATION = {
   "Box jump": "box", "Box squat": "box", "Step-up": "step",
 };
 
-// Fasen per 3 blokken: basis → opbouw → kracht → kracht & explosief.
+// Fasen per 2 weken: basis → opbouw → kracht → kracht & explosief.
 const PHASES = [
   { name: "Basis & techniek", sets: 3, main: "12-15", acc: "15", uniReps: "10 per been", power: "6", core: "30 s" },
   { name: "Opbouw", sets: 3, main: "10-12", acc: "12-15", uniReps: "10 per been", power: "8", core: "40 s" },
@@ -74,9 +76,12 @@ const NOTES = {
 
 const pick = (pool, w, step, off) => pool[(w * step + off) % pool.length];
 
-function workout(block, vi) {
-  const w = (block - 1) * 3 + vi; // 0..35
-  const ph = PHASES[Math.floor((block - 1) / 3)];
+const DAY = { A: "Maandag", B: "Dinsdag–woensdag", C: "Donderdag–zaterdag" };
+
+function workout(week, vi) {
+  const block = week;
+  const w = (week - 1) * 3 + vi; // 0..23
+  const ph = PHASES[Math.floor((week - 1) / 2)];
   const items = [];
   const used = new Set();
   const add = (name, section, sets, reps, notes) => {
@@ -133,7 +138,8 @@ function workout(block, vi) {
   return {
     block,
     variant,
-    name: `Blok ${block} · Training ${variant}`,
+    name: `Week ${week} · ${DAY[variant]}`,
+    day: DAY[variant],
     notes:
       `${ph.name}. Circuit voor max 9 personen: samen warming-up, dan verdeelt de groep zich over de 8 stations ` +
       `(4 boven, 4 onder) plus buik. Na de sets × reps doorwisselen naar het volgende station. Daarna samen stretchen.`,
@@ -141,5 +147,5 @@ function workout(block, vi) {
   };
 }
 
-export const ROTATION = Array.from({ length: 12 }, (_, b) => [0, 1, 2].map((v) => workout(b + 1, v))).flat();
+export const ROTATION = Array.from({ length: 8 }, (_, b) => [0, 1, 2].map((v) => workout(b + 1, v))).flat();
 export const ROTATION_START = "2026-12-14";

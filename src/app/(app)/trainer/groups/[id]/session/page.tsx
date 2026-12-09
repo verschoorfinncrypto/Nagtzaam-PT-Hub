@@ -5,7 +5,7 @@ import { requireUser } from "@/lib/auth";
 import { getGroup, getLastSets } from "@/lib/data";
 import { today } from "@/lib/format";
 import { canSeeRotation, getRotationToday } from "@/lib/rotation";
-import { DAYS_OF_VARIANT } from "@/lib/rotation-rules";
+import { slotName } from "@/lib/rotation-rules";
 
 export const metadata = { title: "Groepssessie loggen" };
 
@@ -19,7 +19,7 @@ export default async function GroupSessionPage({ params }: { params: { id: strin
     : !rot
       ? []
       : rot.programs.flatMap(({ variant, program }) =>
-        program.days.slice(0, 1).map((d) => ({ id: d.id, name: `Blok ${rot!.block} · Training ${variant} (${DAYS_OF_VARIANT[variant]})`, items: d.items, variant })),
+        program.days.slice(0, 1).map((d) => ({ id: d.id, name: slotName(rot.week, variant), items: d.items, variant })),
       );
   const defaultDayId = rot ? (days as { id: number; variant?: string }[]).find((d) => d.variant === rot.variant)?.id : undefined;
   const previous: Record<number, Record<number, number>> = {};

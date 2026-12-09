@@ -3,7 +3,7 @@ import { and, asc, eq, sql } from "drizzle-orm";
 import { appSettings, db, rotationSlots } from "@/db";
 import { getProgramById } from "./data";
 import { today } from "./format";
-import { rotationFor, type Variant } from "./rotation-rules";
+import { nextTraining, type Variant } from "./rotation-rules";
 
 export async function getRotationStart() {
   const [s] = await db.select().from(appSettings).where(eq(appSettings.key, "rotation_start")).limit(1);
@@ -23,13 +23,14 @@ export async function getSlot(block: number, variant: Variant) {
   return s ?? null;
 }
 
-/** Huidig blok met de drie trainingen (A/B/C) en de variant van vandaag. */
+/** Training van vandaag (of de eerstvolgende als er vandaag geen groepstraining is), plus de drie schema's van die week. */
 export async function getRotationToday(date = today()) {
   const start = await getRotationStart();
-  const r = rotationFor(date, start);
-  const slots = (await getRotationSlots()).filter((s) => s.block === r.block);
+  const n = nextTraining(date, start);
+  const slots = (await getRotationSlots()).filter((s) => s.block === n.week);
   const programs = await Promise.all(slots.map(async (s) => ({ variant: s.variant as Variant, program: await getProgramById(s.programId) })));
-  return { ...r, start, programs: programs.filter((p) => p.program) as { variant: Variant; program: NonNullable<Awaited<ReturnType<typeof getProgramById>>> }[] };
+  const list = programs.filter((p) => p.program) as { variant: Variant; program: NonNullable<Awaited<ReturnType<typeof getProgramById>>> }[];
+  return { ...n, start, programs: list, program: list.find((p) => p.variant === n.variant)?.program ?? null };
 }
 
 /** Alle trainingen van het rooster met aantal oefeningen, voor het overzicht onder Schema's. */

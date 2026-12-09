@@ -4,7 +4,7 @@ import { requireUser } from "@/lib/auth";
 import { countUnassigned, getTrainerPrograms, getTrainers, parseTrainerFilter } from "@/lib/data";
 import { shortDate, today } from "@/lib/format";
 import { canSeeRotation, getRotationOverview, getRotationStart } from "@/lib/rotation";
-import { blockDates, rotationFor, VARIANTS } from "@/lib/rotation-rules";
+import { cycleWeeks, DAY_LABEL, nextTraining, schemaNumber, VARIANTS } from "@/lib/rotation-rules";
 
 export const metadata = { title: "Schema's" };
 
@@ -19,9 +19,8 @@ export default async function SchemasPage({ searchParams }: { searchParams: { sa
   ]);
   const [rotationAll, rotStart, showRot] = await Promise.all([getRotationOverview(), getRotationStart(), canSeeRotation(me)]);
   const rotation = showRot ? rotationAll : [];
-  const now = rotationFor(today(), rotStart);
-  const periods = blockDates(rotStart, today());
-  const blocks = periods.map((p) => ({ ...p, items: VARIANTS.map((v) => rotation.find((r) => r.block === p.block && r.variant === v)) }));
+  const now = nextTraining(today(), rotStart);
+  const blocks = cycleWeeks(rotStart, now.date).map((p) => ({ ...p, block: p.week, items: VARIANTS.map((v) => rotation.find((r) => r.block === p.week && r.variant === v)) }));
   const saved = searchParams.saved ? all.find((r) => r.client_id === Number(searchParams.saved)) : undefined;
   const withProgram = list.filter((r) => r.program_id);
   const without = list.filter((r) => !r.program_id);
@@ -102,19 +101,19 @@ export default async function SchemasPage({ searchParams }: { searchParams: { sa
             <Link href="/trainer/groups/rooster" className="body-sm">Rooster en startdatum →</Link>
           </div>
           <p className="body-sm muted">
-            {rotation.length} trainingen in {blocks.length} blokken van 4 weken. Klik op Bewerken om oefeningen, sets of reps aan te passen; de wijziging geldt voor alle groepsuren.
+            {rotation.length} schema&apos;s: per week een voor maandag, dinsdag–woensdag en donderdag–zaterdag. Klik op Bewerken om oefeningen, sets of reps aan te passen; de wijziging geldt voor alle groepsuren op die dag.
           </p>
           <div className="table-wrap">
             <table>
               <thead>
-                <tr><th>Blok</th><th>Periode</th>{VARIANTS.map((v) => <th key={v}>Training {v}</th>)}</tr>
+                <tr><th>Week</th><th>Periode</th>{VARIANTS.map((v) => <th key={v}>{DAY_LABEL[v]}</th>)}</tr>
               </thead>
               <tbody>
                 {blocks.map((b) => (
-                  <tr key={b.block} className={b.block === now.block ? "row-current" : undefined}>
+                  <tr key={b.block} className={b.block === now.week ? "row-current" : undefined}>
                     <td style={{ fontWeight: 600, whiteSpace: "nowrap" }}>
-                      Blok {b.block}
-                      {b.block === now.block && <span className="tag tag-accent" style={{ marginLeft: 6 }}>{now.started ? "nu" : "eerst"}</span>}
+                      Week {b.block}
+                      {b.block === now.week && <span className="tag tag-accent" style={{ marginLeft: 6 }}>{now.started ? "nu" : "eerst"}</span>}
                     </td>
                     <td className="body-sm" style={{ whiteSpace: "nowrap" }}>{shortDate(b.from)} – {shortDate(b.to)}</td>
                     {b.items.map((it, i) =>
@@ -124,7 +123,7 @@ export default async function SchemasPage({ searchParams }: { searchParams: { sa
                             <Link href={`/trainer/groups/rooster/${it.block}/${it.variant}/bewerken`} className="btn btn-sm">Bewerken</Link>
                             <Link href={`/trainer/groups/rooster/${it.block}/${it.variant}`} className="body-sm">Bekijk</Link>
                           </span>
-                          <span className="body-sm muted">{it.total} oefeningen</span>
+                          <span className="body-sm muted">Schema {schemaNumber(it.block, it.variant)} · {it.total} oefeningen</span>
                         </td>
                       ) : (
                         <td key={i} className="muted">–</td>

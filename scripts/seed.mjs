@@ -69,7 +69,7 @@ try {
           "INSERT INTO programs (client_id, group_id, trainer_id, name, notes, active) VALUES (NULL, NULL, $1, $2, $3, true) RETURNING id",
           [tr[0].id, w.name, w.notes],
         );
-        const d = await client.query("INSERT INTO program_days (program_id, name, position) VALUES ($1, $2, 0) RETURNING id", [p.rows[0].id, `Training ${w.variant}`]);
+        const d = await client.query("INSERT INTO program_days (program_id, name, position) VALUES ($1, $2, 0) RETURNING id", [p.rows[0].id, w.day]);
         for (const [pos, it] of w.items.entries()) {
           if (!id.has(it.name)) throw new Error(`Oefening ontbreekt in de bibliotheek: ${it.name}`);
           await client.query(

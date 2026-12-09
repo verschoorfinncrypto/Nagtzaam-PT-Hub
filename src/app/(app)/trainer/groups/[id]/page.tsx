@@ -5,6 +5,7 @@ import { deleteGroup } from "@/lib/actions";
 import { requireUser } from "@/lib/auth";
 import { getGroup } from "@/lib/data";
 import { canSeeRotation, getRotationToday } from "@/lib/rotation";
+import { slotName } from "@/lib/rotation-rules";
 
 export const metadata = { title: "Groep" };
 
@@ -68,10 +69,10 @@ export default async function GroupPage({ params, searchParams }: { params: { id
           ) : (
             <>
               <p>
-                Volgt het <Link href="/trainer/groups/rooster">groepsrooster</Link>: {rot?.started ? "vandaag" : "eerste training"} <b>Blok {rot?.block} · Training {rot?.variant}</b>.
+                Volgt het <Link href="/trainer/groups/rooster">groepsrooster</Link>: {rot?.isToday ? "vandaag" : "volgende training"} <b>{rot ? slotName(rot.week, rot.variant) : ""}</b>.
               </p>
               <div className="actions">
-                <Link href={`/trainer/groups/rooster/${rot?.block}/${rot?.variant}`} className="btn">{rot?.started ? "Training van vandaag" : "Eerste training"}</Link>
+                <Link href="/trainer/groups#vandaag" className="btn">{rot?.isToday ? "Schema van vandaag" : "Volgende schema"}</Link>
               </div>
               <p className="hint">Wil deze groep iets anders dan het rooster? Maak dan een eigen groepsschema; dat gaat dan voor.</p>
             </>

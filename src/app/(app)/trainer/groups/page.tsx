@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { requireUser } from "@/lib/auth";
 import { getGroups } from "@/lib/data";
-import { shortDate } from "@/lib/format";
+import { ProgramDays } from "@/components/overview";
+import { longDate, shortDate } from "@/lib/format";
+import { schemaNumber, slotName } from "@/lib/rotation-rules";
 import { canSeeRotation, getRotationToday } from "@/lib/rotation";
 
 export const metadata = { title: "Groepen" };
@@ -14,24 +16,33 @@ export default async function GroupsPage({ searchParams }: { searchParams: { del
       <div className="page-head">
         <div>
           <h1 className="h1">Groepen</h1>
-          <p className="muted">Groepstrainingen met één schema voor iedereen; log de sessie in één keer voor alle aanwezigen.</p>
+          <p className="muted">{showRot ? "Het schema van vandaag staat hieronder klaar." : "Groepstrainingen met één schema voor iedereen; log de sessie in één keer voor alle aanwezigen."}</p>
         </div>
         <Link href="/trainer/groups/new" className="btn btn-primary">Nieuwe groep</Link>
       </div>
-      {showRot && (
-      <section className="card">
-        <div className="card-head">
-          <div>
-            <p className="label">{rot.started ? "Groepsrooster vandaag" : "Groepsrooster start binnenkort"}</p>
-            <h2 className="h2">Blok {rot.block} · Training {rot.variant}</h2>
-            <p className="body-sm muted">Blok {rot.block} loopt t/m {shortDate(rot.blockEnd)}. Elke 4 weken een nieuw blok; de weekdag bepaalt A, B of C.</p>
+      {showRot && rot.program && (
+        <section className="stack" id="vandaag">
+          <div className="card">
+            <div className="card-head">
+              <div>
+                <p className="label">
+                  {rot.isToday ? `Vandaag · ${longDate(rot.date)}` : `Volgende groepstraining · ${longDate(rot.date)}`}
+                </p>
+                <h2 className="h1">{slotName(rot.week, rot.variant)}</h2>
+                <p className="body-sm muted">
+                  Schema {schemaNumber(rot.week, rot.variant)} van 24 · week {rot.week} van 8
+                </p>
+              </div>
+              <div className="actions">
+                <Link href={`/print/schema?program=${rot.program.id}`} className="btn">Print / PDF</Link>
+                <Link href={`/trainer/groups/rooster/${rot.week}/${rot.variant}/bewerken`} className="btn">Aanpassen</Link>
+                <Link href="/trainer/groups/rooster" className="btn btn-ghost">Alle 24 schema&apos;s</Link>
+              </div>
+            </div>
+            {rot.program.notes && <p className="body-sm">{rot.program.notes}</p>}
           </div>
-          <div className="actions">
-            <Link href={`/trainer/groups/rooster/${rot.block}/${rot.variant}`} className="btn btn-primary">{rot.started ? "Training van vandaag" : "Eerste training"}</Link>
-            <Link href="/trainer/groups/rooster" className="btn">Heel rooster</Link>
-          </div>
-        </div>
-      </section>
+          <ProgramDays program={rot.program} />
+        </section>
       )}
       {searchParams.deleted && <p className="notice" role="status">Groep verwijderd. De trainingen van de leden blijven bewaard.</p>}
       {list.length === 0 ? (
@@ -40,6 +51,7 @@ export default async function GroupsPage({ searchParams }: { searchParams: { del
         </div>
       ) : (
         <section className="card">
+          {showRot && <h2 className="h2">Groepen</h2>}
           <div className="table-wrap">
             <table>
               <thead><tr><th>Groep</th><th>Moment</th><th>Trainer</th><th>Leden</th><th>Schema</th><th>Laatste sessie</th><th aria-label="Acties" /></tr></thead>
