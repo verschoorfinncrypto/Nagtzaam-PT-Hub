@@ -4,7 +4,7 @@ import { ProgramDays } from "@/components/overview";
 import { deleteGroup } from "@/lib/actions";
 import { requireUser } from "@/lib/auth";
 import { getGroup } from "@/lib/data";
-import { getRotationToday } from "@/lib/rotation";
+import { canSeeRotation, getRotationToday } from "@/lib/rotation";
 
 export const metadata = { title: "Groep" };
 
@@ -12,7 +12,9 @@ export default async function GroupPage({ params, searchParams }: { params: { id
   await requireUser("trainer");
   const group = await getGroup(Number(params.id));
   if (!group) notFound();
-  const rot = group.program ? null : await getRotationToday();
+  const me = await requireUser("trainer");
+  const showRot = await canSeeRotation(me);
+  const rot = group.program || !showRot ? null : await getRotationToday();
   const pre = group.members.map((m) => m.id).join(",");
   return (
     <>
@@ -61,6 +63,8 @@ export default async function GroupPage({ params, searchParams }: { params: { id
               )}
               <p className="hint">&quot;Bij alle leden zetten&quot; geeft iedereen een eigen kopie als actief schema, zodat ze het in hun hub zien en zelf kunnen loggen.</p>
             </>
+          ) : !rot ? (
+            <div className="empty">Nog geen schema. <Link href={`/trainer/groups/${group.id}/schema`}>Maak het groepsschema</Link>.</div>
           ) : (
             <>
               <p>

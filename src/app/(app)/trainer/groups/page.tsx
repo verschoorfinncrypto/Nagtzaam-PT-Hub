@@ -2,13 +2,13 @@ import Link from "next/link";
 import { requireUser } from "@/lib/auth";
 import { getGroups } from "@/lib/data";
 import { shortDate } from "@/lib/format";
-import { getRotationToday } from "@/lib/rotation";
+import { canSeeRotation, getRotationToday } from "@/lib/rotation";
 
 export const metadata = { title: "Groepen" };
 
 export default async function GroupsPage({ searchParams }: { searchParams: { deleted?: string } }) {
   const me = await requireUser("trainer");
-  const [list, rot] = await Promise.all([getGroups(), getRotationToday()]);
+  const [list, rot, showRot] = await Promise.all([getGroups(), getRotationToday(), canSeeRotation(me)]);
   return (
     <>
       <div className="page-head">
@@ -18,6 +18,7 @@ export default async function GroupsPage({ searchParams }: { searchParams: { del
         </div>
         <Link href="/trainer/groups/new" className="btn btn-primary">Nieuwe groep</Link>
       </div>
+      {showRot && (
       <section className="card">
         <div className="card-head">
           <div>
@@ -31,6 +32,7 @@ export default async function GroupsPage({ searchParams }: { searchParams: { del
           </div>
         </div>
       </section>
+      )}
       {searchParams.deleted && <p className="notice" role="status">Groep verwijderd. De trainingen van de leden blijven bewaard.</p>}
       {list.length === 0 ? (
         <div className="empty">
@@ -48,7 +50,7 @@ export default async function GroupsPage({ searchParams }: { searchParams: { del
                     <td>{g.schedule ?? <span className="muted">–</span>}</td>
                     <td>{g.trainer_name ?? <span className="muted">–</span>}{g.trainer_id === me.id && <span className="muted"> (jij)</span>}</td>
                     <td>{g.members}</td>
-                    <td>{g.program_name ?? <span className="muted">Groepsrooster</span>}</td>
+                    <td>{g.program_name ?? <span className="muted">{showRot ? "Groepsrooster" : "Nog geen schema"}</span>}</td>
                     <td>{g.last_session ? shortDate(g.last_session) : <span className="muted">nog niet</span>}</td>
                     <td style={{ textAlign: "right" }}>
                       {g.members > 0 && <Link href={`/trainer/groups/${g.id}/session`} className="btn btn-sm btn-primary">Sessie loggen</Link>}

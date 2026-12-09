@@ -42,3 +42,13 @@ export async function getRotationOverview() {
     order by s.block, s.variant`);
   return r.rows as { block: number; variant: Variant; program_id: number; name: string; main: number; total: number }[];
 }
+
+/** Staat het rooster open voor alle trainers? Tot dan ziet alleen de beheerder het. */
+export async function getRotationPublished() {
+  const [s] = await db.select().from(appSettings).where(eq(appSettings.key, "rotation_published")).limit(1);
+  return s?.value === "true";
+}
+
+export async function canSeeRotation(user: { isAdmin: boolean }) {
+  return user.isAdmin || (await getRotationPublished());
+}

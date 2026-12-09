@@ -4,13 +4,14 @@ import { ProgramDays } from "@/components/overview";
 import { requireUser } from "@/lib/auth";
 import { getProgramById } from "@/lib/data";
 import { shortDate, today } from "@/lib/format";
-import { getRotationStart, getSlot } from "@/lib/rotation";
+import { canSeeRotation, getRotationStart, getSlot } from "@/lib/rotation";
 import { BLOCKS, blockDates, DAYS_OF_VARIANT, parseSlot, VARIANTS } from "@/lib/rotation-rules";
 
 export const metadata = { title: "Groepsrooster" };
 
 export default async function RotationSlotPage({ params, searchParams }: { params: { block: string; variant: string }; searchParams: { saved?: string } }) {
-  await requireUser("trainer");
+  const me = await requireUser("trainer");
+  if (!(await canSeeRotation(me))) notFound();
   const key = parseSlot(params);
   if (!key) notFound();
   const slot = await getSlot(key.block, key.variant);

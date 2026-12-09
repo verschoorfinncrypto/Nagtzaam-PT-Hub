@@ -1,18 +1,20 @@
+import { notFound } from "next/navigation";
 import Link from "next/link";
 import { ActionForm } from "@/components/ActionForm";
 import { ProgramDays } from "@/components/overview";
-import { setRotationStart } from "@/lib/actions";
+import { setRotationPublished, setRotationStart } from "@/lib/actions";
 import { requireUser } from "@/lib/auth";
 import { getProgramById } from "@/lib/data";
 import { longDate, shortDate, today } from "@/lib/format";
-import { getRotationSlots, getRotationStart } from "@/lib/rotation";
+import { canSeeRotation, getRotationPublished, getRotationSlots, getRotationStart } from "@/lib/rotation";
 import { blockDates, DAYS_OF_VARIANT, rotationFor, VARIANTS } from "@/lib/rotation-rules";
 
 export const metadata = { title: "Groepsrooster" };
 
-export default async function RotationPage() {
+export default async function RotationPage({ searchParams }: { searchParams: { published?: string } }) {
   const me = await requireUser("trainer");
-  const [start, slots] = await Promise.all([getRotationStart(), getRotationSlots()]);
+  if (!(await canSeeRotation(me))) notFound();
+  const [start, slots, published] = await Promise.all([getRotationStart(), getRotationSlots(), getRotationPublished()]);
   const t = today();
   const now = rotationFor(t, start);
   const blocks = blockDates(start, t);
@@ -32,6 +34,28 @@ export default async function RotationPage() {
           </p>
         </div>
       </div>
+
+      {me.isAdmin && (
+        <section className={published ? "card" : "card visibility-card"}>
+          <form action={setRotationPublished} className="actions" style={{ justifyContent: "space-between" }}>
+            <input type="hidden" name="published" value={published ? "false" : "true"} />
+            <span>
+              <b>{published ? "Zichtbaar voor alle trainers." : "Alleen zichtbaar voor jou."}</b>{" "}
+              <span className="body-sm muted">
+                {published
+                  ? "Alle trainers zien het rooster onder Groepen en Schema's en kunnen sessies loggen."
+                  : "Andere trainers zien het rooster nog niet. Maak het zichtbaar als het af is."}
+              </span>
+            </span>
+            <button type="submit" className={published ? "btn btn-sm" : "btn btn-sm btn-primary"}>
+              {published ? "Weer verbergen" : "Zichtbaar maken voor alle trainers"}
+            </button>
+          </form>
+          {searchParams.published && (
+            <p className="notice" role="status">{searchParams.published === "true" ? "Het rooster is nu zichtbaar voor alle trainers." : "Het rooster is weer alleen zichtbaar voor jou."}</p>
+          )}
+        </section>
+      )}
 
       <div className="grid grid-2">
         <section className="card">

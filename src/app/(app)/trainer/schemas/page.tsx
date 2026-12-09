@@ -3,7 +3,7 @@ import { TrainerFilterBar } from "@/components/TrainerFilter";
 import { requireUser } from "@/lib/auth";
 import { countUnassigned, getTrainerPrograms, getTrainers, parseTrainerFilter } from "@/lib/data";
 import { shortDate, today } from "@/lib/format";
-import { getRotationOverview, getRotationStart } from "@/lib/rotation";
+import { canSeeRotation, getRotationOverview, getRotationStart } from "@/lib/rotation";
 import { blockDates, rotationFor, VARIANTS } from "@/lib/rotation-rules";
 
 export const metadata = { title: "Schema's" };
@@ -17,7 +17,8 @@ export default async function SchemasPage({ searchParams }: { searchParams: { sa
     getTrainers(),
     countUnassigned(),
   ]);
-  const [rotation, rotStart] = await Promise.all([getRotationOverview(), getRotationStart()]);
+  const [rotationAll, rotStart, showRot] = await Promise.all([getRotationOverview(), getRotationStart(), canSeeRotation(me)]);
+  const rotation = showRot ? rotationAll : [];
   const now = rotationFor(today(), rotStart);
   const periods = blockDates(rotStart, today());
   const blocks = periods.map((p) => ({ ...p, items: VARIANTS.map((v) => rotation.find((r) => r.block === p.block && r.variant === v)) }));

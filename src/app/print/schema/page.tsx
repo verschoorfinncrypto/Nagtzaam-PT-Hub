@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { canSeeRotation } from "@/lib/rotation";
 import { requireClientAccess, requireUser } from "@/lib/auth";
 import { getActiveProgram, getGroup, getProgramById } from "@/lib/data";
 import { longDate, today } from "@/lib/format";
@@ -18,6 +19,7 @@ export default async function PrintSchemaPage({ searchParams }: { searchParams: 
   if (me.role === "trainer" && searchParams.program) {
     program = await getProgramById(Number(searchParams.program));
     if (!program || program.clientId != null || program.groupId != null) notFound();
+    if (!(await canSeeRotation(me))) notFound();
     who = "Groepstraining";
     back = "/trainer/groups/rooster";
   } else if (me.role === "trainer" && searchParams.group) {

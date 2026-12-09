@@ -1,5 +1,7 @@
 "use server";
 
+import { canSeeRotation } from "./rotation";
+
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -464,6 +466,16 @@ async function insertDays(tx: Tx, programId: number, days: ProgramDaysInput) {
   }
 }
 
+/** Groepsrooster zichtbaar maken voor alle trainers (of weer alleen voor de beheerder). */
+export async function setRotationPublished(form: FormData) {
+  const me = await requireUser("trainer");
+  if (!me.isAdmin) return;
+  const value = form.get("published") === "true" ? "true" : "false";
+  await db.insert(appSettings).values({ key: "rotation_published", value }).onConflictDoUpdate({ target: appSettings.key, set: { value } });
+  revalidatePath("/", "layout");
+  redirect(`/trainer/groups/rooster?published=${value}`);
+}
+
 /** Startdatum van het groepsrooster (een maandag). */
 export async function setRotationStart(_: FormResult, form: FormData): Promise<FormResult> {
   const me = await requireUser("trainer");
@@ -497,6 +509,7 @@ export async function saveProgram(_: FormResult, form: FormData): Promise<FormRe
   if (rotationSlotId) {
     const me = await requireUser("trainer");
     viewer = me;
+    if (!(await canSeeRotation(me))) return { error: "Het groepsrooster is nog niet vrijgegeven." };
     const [slot] = await db.select().from(rotationSlots).where(eq(rotationSlots.id, rotationSlotId)).limit(1);
     if (!slot) return { error: "Dit roosterschema bestaat niet meer." };
     await db.transaction(async (tx) => {

@@ -4,19 +4,21 @@ import { GroupSessionForm } from "@/components/GroupSessionForm";
 import { requireUser } from "@/lib/auth";
 import { getGroup, getLastSets } from "@/lib/data";
 import { today } from "@/lib/format";
-import { getRotationToday } from "@/lib/rotation";
+import { canSeeRotation, getRotationToday } from "@/lib/rotation";
 import { DAYS_OF_VARIANT } from "@/lib/rotation-rules";
 
 export const metadata = { title: "Groepssessie loggen" };
 
 export default async function GroupSessionPage({ params }: { params: { id: string } }) {
-  await requireUser("trainer");
+  const me = await requireUser("trainer");
   const group = await getGroup(Number(params.id));
   if (!group) notFound();
-  const rot = group.program ? null : await getRotationToday();
+  const rot = group.program || !(await canSeeRotation(me)) ? null : await getRotationToday();
   const days = group.program
     ? group.program.days.map((d) => ({ id: d.id, name: d.name, items: d.items }))
-    : rot!.programs.flatMap(({ variant, program }) =>
+    : !rot
+      ? []
+      : rot.programs.flatMap(({ variant, program }) =>
         program.days.slice(0, 1).map((d) => ({ id: d.id, name: `Blok ${rot!.block} · Training ${variant} (${DAYS_OF_VARIANT[variant]})`, items: d.items, variant })),
       );
   const defaultDayId = rot ? (days as { id: number; variant?: string }[]).find((d) => d.variant === rot.variant)?.id : undefined;
@@ -38,7 +40,7 @@ export default async function GroupSessionPage({ params }: { params: { id: strin
       </div>
       {days.length === 0 ? (
         <div className="empty">
-          Er is nog geen training. <Link href={`/trainer/groups/${group.id}/schema`}>Maak een groepsschema</Link> of vul het <Link href="/trainer/groups/rooster">groepsrooster</Link>.
+          Er is nog geen training. <Link href={`/trainer/groups/${group.id}/schema`}>Maak een groepsschema</Link>.
         </div>
       ) : group.members.length === 0 ? (
         <div className="empty">

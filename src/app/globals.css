@@ -374,3 +374,5 @@ table.builder td { padding-right: 8px; }
 
 /* Groepsrooster */
 .row-current td { background: var(--brand-tint); }
+
+.visibility-card { background: var(--brand-tint); }

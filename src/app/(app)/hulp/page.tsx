@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { requireUser } from "@/lib/auth";
+import { canSeeRotation } from "@/lib/rotation";
 
 export const metadata = { title: "Hulp" };
 
@@ -228,7 +229,8 @@ function TopicCard({ t }: { t: Topic }) {
 export default async function HelpPage({ searchParams }: { searchParams: { voor?: string } }) {
   const me = await requireUser();
   const forClient = me.role === "client" || searchParams.voor === "client";
-  const topics = forClient ? CLIENT : TRAINER;
+  const showRot = await canSeeRotation(me);
+  const topics = forClient ? CLIENT : TRAINER.filter((t) => showRot || t.id !== "rooster");
   return (
     <>
       <div className="page-head">

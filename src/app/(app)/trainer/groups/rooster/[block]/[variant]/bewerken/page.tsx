@@ -3,13 +3,14 @@ import { notFound } from "next/navigation";
 import { ProgramBuilder } from "@/components/ProgramBuilder";
 import { requireUser } from "@/lib/auth";
 import { getExerciseFacets, getExerciseOptions, getProgramById } from "@/lib/data";
-import { getSlot } from "@/lib/rotation";
+import { canSeeRotation, getSlot } from "@/lib/rotation";
 import { parseSlot } from "@/lib/rotation-rules";
 
 export const metadata = { title: "Roostertraining aanpassen" };
 
 export default async function EditRotationSlotPage({ params }: { params: { block: string; variant: string } }) {
   const me = await requireUser("trainer");
+  if (!(await canSeeRotation(me))) notFound();
   const key = parseSlot(params);
   if (!key) notFound();
   const slot = await getSlot(key.block, key.variant);
