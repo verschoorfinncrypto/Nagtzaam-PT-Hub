@@ -28,7 +28,7 @@ export const REGIONS = ["Knie", "Heup", "Enkel & voet", "Schouder", "Elleboog & 
 
 export const EQUIPMENT = [
   "Lichaamsgewicht", "Halter", "Dumbbell", "Kettlebell", "Kabel", "Machine", "Elastiek",
-  "Bank of box", "Bal", "Swiss ball", "Foamroller", "Trap bar", "Landmine", "TRX", "Balanskussen", "Cardio-apparaat", "Slede",
+  "Bank of box", "Bal", "Swiss ball", "Foamroller", "Trap bar", "Landmine", "TRX", "Balanskussen", "Cardio-apparaat", "Slede", "Aquabag",
 ];
 
 const P = { R: "revalidatie", K: "kracht", B: "beide" };
@@ -289,6 +289,10 @@ const RAW = [
   ["Skater jump", "Balans & sprong", "Heup", "Lichaamsgewicht", "K", 2, "Bilspieren, laterale kracht", "Spring zijwaarts van been naar been en land stil."],
   ["Broad jump", "Balans & sprong", "Hele lichaam", "Lichaamsgewicht", "K", 2, "Explosiviteit", "Spring zo ver mogelijk vooruit en land in een stabiele squat."],
   ["Medicine ball slam", "Balans & sprong", "Hele lichaam", "Bal", "K", 1, "Explosiviteit, core", "Bal boven het hoofd en krachtig op de grond slaan."],
+  ["Aquabag squat", "Kniedominant", "Knie", "Aquabag", "K", 1, "Quadriceps, bilspieren, core", "Aquabag (of lunge zak) voor de borst; zak rustig door en houd de romp stil terwijl het water beweegt."],
+  ["Aquabag reverse lunge", "Kniedominant", "Knie", "Aquabag", "K", 2, "Quadriceps, bilspieren, stabiliteit", "Aquabag (of lunge zak) voor de borst of op de schouder; stap achteruit en zak tot de achterste knie net boven de grond is."],
+  ["Aquabag halo", "Core", "Romp", "Aquabag", "B", 1, "Schouders, core", "Draai de aquabag rustig rond het hoofd; romp stil, buik aangespannen. Wissel van richting."],
+  ["Aquabag carry", "Core", "Hele lichaam", "Aquabag", "B", 1, "Core, grip, houding", "Aquabag (of lunge zak) voor de borst; loop rechtop en rustig, zonder te leunen."],
   ["Medicine ball chest pass", "Balans & sprong", "Schouder", "Bal", "K", 1, "Explosiviteit duwen", "Bal vanaf de borst explosief tegen de muur werpen."],
   ["Rotational med ball throw", "Balans & sprong", "Romp", "Bal", "K", 2, "Rotatiekracht", "Zijwaarts naast de muur; gooi de bal met een draai vanuit de heup."],
 

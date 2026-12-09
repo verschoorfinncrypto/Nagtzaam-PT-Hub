@@ -3,7 +3,7 @@
 import bcrypt from "bcryptjs";
 import pg from "pg";
 import { EXERCISE_LIBRARY } from "./exercise-library.mjs";
-import { ROTATION, ROTATION_START } from "./group-rotation.mjs";
+import { ROTATION, ROTATION_START, ROTATION_VERSION } from "./group-rotation.mjs";
 
 const url = process.env.DATABASE_URL;
 const local = /localhost|127\.0\.0\.1|\.railway\.internal|sslmode=disable/.test(url ?? "");
@@ -50,6 +50,12 @@ try {
   }
   // Groepsrooster: één keer inladen; daarna beheert de trainer het in de hub.
   await pool.query("INSERT INTO app_settings (key, value) VALUES ('rotation_start', $1) ON CONFLICT (key) DO NOTHING", [ROTATION_START]);
+  // Nieuwe versie van de rooster-inhoud: oude trainingen vervangen (gelogde trainingen blijven bewaard).
+  const { rows: ver } = await pool.query("SELECT value FROM app_settings WHERE key = 'rotation_version'");
+  if ((ver[0]?.value ?? "1") !== ROTATION_VERSION) {
+    const del = await pool.query("DELETE FROM programs WHERE id IN (SELECT program_id FROM rotation_slots)");
+    if (del.rowCount) console.log(`Groepsrooster vervangen door versie ${ROTATION_VERSION} (${del.rowCount} oude trainingen weg).`);
+  }
   const { rows: slots } = await pool.query("SELECT count(*)::int AS n FROM rotation_slots");
   const { rows: tr } = await pool.query("SELECT id FROM users WHERE role = 'trainer' ORDER BY is_admin DESC, id LIMIT 1");
   if (slots[0].n === 0 && tr[0]) {
@@ -73,6 +79,10 @@ try {
         }
         await client.query("INSERT INTO rotation_slots (block, variant, program_id) VALUES ($1, $2, $3)", [w.block, w.variant, p.rows[0].id]);
       }
+      await client.query(
+        "INSERT INTO app_settings (key, value) VALUES ('rotation_version', $1) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value",
+        [ROTATION_VERSION],
+      );
       await client.query("COMMIT");
       console.log(`Groepsrooster ingeladen: ${ROTATION.length} trainingen.`);
     } catch (e) {
