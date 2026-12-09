@@ -16,8 +16,8 @@ const CLIENT_NAV = [
 
 const TRAINER_NAV = [
   { href: "/trainer", label: "Cliënten" },
-  { href: "/trainer/schemas", label: "Schema's" },
-  { href: "/trainer/groups", label: "Groepen" },
+  { href: "/trainer/schemas", label: "Personal & duo schema's" },
+  { href: "/trainer/groups", label: "Groepsschema's" },
   { href: "/trainer/data", label: "Data" },
   { href: "/exercises", label: "Oefeningen" },
   { href: "/trainer/team", label: "Team" },

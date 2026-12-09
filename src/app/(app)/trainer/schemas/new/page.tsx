@@ -47,7 +47,7 @@ export default async function NewSchemaPage({ searchParams }: { searchParams: { 
     <>
       <div className="page-head">
         <div>
-          <Link href="/trainer/schemas" className="body-sm">← Schema&apos;s</Link>
+          <Link href="/trainer/schemas" className="body-sm">← Personal &amp; duo schema&apos;s</Link>
           <h1 className="h1">{fromTemplate ? "Schema op basis van bestaand schema" : program ? "Schema bewerken" : "Nieuw schema"}</h1>
           <p className="muted">{exercises.length} oefeningen beschikbaar. Typ om te zoeken; mist er een, voeg hem dan direct toe.</p>
         </div>

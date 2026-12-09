@@ -37,7 +37,7 @@ export default async function CopySchemaPage({ searchParams }: { searchParams: {
     <>
       <div className="page-head">
         <div>
-          <Link href="/trainer/schemas?trainer=all" className="body-sm">← Schema&apos;s</Link>
+          <Link href="/trainer/schemas?trainer=all" className="body-sm">← Personal &amp; duo schema&apos;s</Link>
           <h1 className="h1">Schema kopiëren</h1>
           <p className="muted">
             &quot;{program.name}&quot; {source ? <>van {source.name}</> : "(groepsschema)"} · {program.days.length} {program.days.length === 1 ? "dag" : "dagen"} · {exerciseCount} oefeningen

@@ -21,7 +21,7 @@ export default async function GroupPage({ params, searchParams }: { params: { id
     <>
       <div className="page-head">
         <div>
-          <Link href="/trainer/groups" className="body-sm">← Groepen</Link>
+          <Link href="/trainer/groups" className="body-sm">← Groepsschema&apos;s</Link>
           <h1 className="h1">{group.name}</h1>
           <p className="muted">
             {group.schedule ?? "Geen vast moment"} · {group.members.length} {group.members.length === 1 ? "lid" : "leden"}

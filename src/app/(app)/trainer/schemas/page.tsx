@@ -2,11 +2,9 @@ import Link from "next/link";
 import { TrainerFilterBar } from "@/components/TrainerFilter";
 import { requireUser } from "@/lib/auth";
 import { countUnassigned, getTrainerPrograms, getTrainers, parseTrainerFilter } from "@/lib/data";
-import { shortDate, today } from "@/lib/format";
-import { canSeeRotation, getRotationOverview, getRotationStart } from "@/lib/rotation";
-import { cycleWeeks, DAY_LABEL, nextTraining, schemaNumber, VARIANTS } from "@/lib/rotation-rules";
+import { shortDate } from "@/lib/format";
 
-export const metadata = { title: "Schema's" };
+export const metadata = { title: "Personal & duo schema's" };
 
 export default async function SchemasPage({ searchParams }: { searchParams: { saved?: string; trainer?: string; msg?: string } }) {
   const me = await requireUser("trainer");
@@ -17,10 +15,6 @@ export default async function SchemasPage({ searchParams }: { searchParams: { sa
     getTrainers(),
     countUnassigned(),
   ]);
-  const [rotationAll, rotStart, showRot] = await Promise.all([getRotationOverview(), getRotationStart(), canSeeRotation(me)]);
-  const rotation = showRot ? rotationAll : [];
-  const now = nextTraining(today(), rotStart);
-  const blocks = cycleWeeks(rotStart, now.date).map((p) => ({ ...p, block: p.week, items: VARIANTS.map((v) => rotation.find((r) => r.block === p.week && r.variant === v)) }));
   const saved = searchParams.saved ? all.find((r) => r.client_id === Number(searchParams.saved)) : undefined;
   const withProgram = list.filter((r) => r.program_id);
   const without = list.filter((r) => !r.program_id);
@@ -29,15 +23,12 @@ export default async function SchemasPage({ searchParams }: { searchParams: { sa
     <>
       <div className="page-head">
         <div>
-          <h1 className="h1">Schema&apos;s</h1>
+          <h1 className="h1">Personal &amp; duo schema&apos;s</h1>
           <p className="muted">
             {withProgram.length} actief · {without.length} {without.length === 1 ? "cliënt" : "cliënten"} zonder schema
           </p>
         </div>
-        <div className="actions">
-          {rotation.length > 0 && <a href="#groepsrooster" className="btn">Groepsrooster ({rotation.length})</a>}
-          <Link href="/trainer/schemas/new" className="btn btn-primary">Nieuw schema</Link>
-        </div>
+        <Link href="/trainer/schemas/new" className="btn btn-primary">Nieuw schema</Link>
       </div>
 
       {searchParams.msg && <p className="notice" role="status">{searchParams.msg.slice(0, 200)}</p>}
@@ -94,48 +85,6 @@ export default async function SchemasPage({ searchParams }: { searchParams: { sa
         </section>
       )}
 
-      {rotation.length > 0 && (
-        <section className="card" id="groepsrooster">
-          <div className="card-head">
-            <h2 className="h2">Groepsrooster</h2>
-            <Link href="/trainer/groups/rooster" className="body-sm">Rooster en startdatum →</Link>
-          </div>
-          <p className="body-sm muted">
-            {rotation.length} schema&apos;s: per week een voor maandag, dinsdag–woensdag en donderdag–zaterdag. Klik op Bewerken om oefeningen, sets of reps aan te passen; de wijziging geldt voor alle groepsuren op die dag.
-          </p>
-          <div className="table-wrap">
-            <table>
-              <thead>
-                <tr><th>Week</th><th>Periode</th>{VARIANTS.map((v) => <th key={v}>{DAY_LABEL[v]}</th>)}</tr>
-              </thead>
-              <tbody>
-                {blocks.map((b) => (
-                  <tr key={b.block} className={b.block === now.week ? "row-current" : undefined}>
-                    <td style={{ fontWeight: 600, whiteSpace: "nowrap" }}>
-                      Week {b.block}
-                      {b.block === now.week && <span className="tag tag-accent" style={{ marginLeft: 6 }}>{now.started ? "nu" : "eerst"}</span>}
-                    </td>
-                    <td className="body-sm" style={{ whiteSpace: "nowrap" }}>{shortDate(b.from)} – {shortDate(b.to)}</td>
-                    {b.items.map((it, i) =>
-                      it ? (
-                        <td key={i}>
-                          <span className="actions" style={{ flexWrap: "nowrap", gap: 6 }}>
-                            <Link href={`/trainer/groups/rooster/${it.block}/${it.variant}/bewerken`} className="btn btn-sm">Bewerken</Link>
-                            <Link href={`/trainer/groups/rooster/${it.block}/${it.variant}`} className="body-sm">Bekijk</Link>
-                          </span>
-                          <span className="body-sm muted">Schema {schemaNumber(it.block, it.variant)} · {it.total} oefeningen</span>
-                        </td>
-                      ) : (
-                        <td key={i} className="muted">–</td>
-                      ),
-                    )}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </section>
-      )}
     </>
   );
 }

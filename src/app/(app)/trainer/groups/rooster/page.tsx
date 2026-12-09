@@ -22,11 +22,11 @@ export default async function RotationPage({ searchParams }: { searchParams: { p
     <>
       <div className="page-head">
         <div>
-          <Link href="/trainer/groups" className="body-sm">← Groepen</Link>
+          <Link href="/trainer/groups" className="body-sm">← Groepsschema&apos;s</Link>
           <h1 className="h1">Groepsrooster</h1>
           <p className="muted">
             24 schema&apos;s, elke training een ander: maandag, dinsdag–woensdag en donderdag–zaterdag. Week 1 maandag is schema 1, week 8
-            donderdag–zaterdag is schema 24; daarna begint het weer bij week 1. Het schema van vandaag staat onder Groepen.
+            donderdag–zaterdag is schema 24; daarna begint het weer bij week 1. Het schema van vandaag staat onder Groepsschema&apos;s.
           </p>
         </div>
       </div>
@@ -39,7 +39,7 @@ export default async function RotationPage({ searchParams }: { searchParams: { p
               <b>{published ? "Zichtbaar voor alle trainers." : "Alleen zichtbaar voor jou."}</b>{" "}
               <span className="body-sm muted">
                 {published
-                  ? "Alle trainers zien het rooster onder Groepen en Schema's en kunnen sessies loggen."
+                  ? "Alle trainers zien het rooster onder Groepsschema's en kunnen sessies loggen."
                   : "Andere trainers zien het rooster nog niet. Maak het zichtbaar als het af is."}
               </span>
             </span>

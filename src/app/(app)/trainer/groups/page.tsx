@@ -2,20 +2,22 @@ import Link from "next/link";
 import { requireUser } from "@/lib/auth";
 import { getGroups } from "@/lib/data";
 import { ProgramDays } from "@/components/overview";
-import { longDate, shortDate } from "@/lib/format";
-import { schemaNumber, slotName } from "@/lib/rotation-rules";
-import { canSeeRotation, getRotationToday } from "@/lib/rotation";
+import { longDate, shortDate, today } from "@/lib/format";
+import { cycleWeeks, DAY_LABEL, nextTraining, schemaNumber, slotName, VARIANTS } from "@/lib/rotation-rules";
+import { canSeeRotation, getRotationOverview, getRotationStart, getRotationToday } from "@/lib/rotation";
 
-export const metadata = { title: "Groepen" };
+export const metadata = { title: "Groepsschema's" };
 
 export default async function GroupsPage({ searchParams }: { searchParams: { deleted?: string } }) {
   const me = await requireUser("trainer");
-  const [list, rot, showRot] = await Promise.all([getGroups(), getRotationToday(), canSeeRotation(me)]);
+  const [list, rot, showRot, rotation, rotStart] = await Promise.all([getGroups(), getRotationToday(), canSeeRotation(me), getRotationOverview(), getRotationStart()]);
+  const now = nextTraining(today(), rotStart);
+  const blocks = cycleWeeks(rotStart, now.date).map((p) => ({ ...p, block: p.week, items: VARIANTS.map((v) => rotation.find((r) => r.block === p.week && r.variant === v)) }));
   return (
     <>
       <div className="page-head">
         <div>
-          <h1 className="h1">Groepen</h1>
+          <h1 className="h1">Groepsschema&apos;s</h1>
           <p className="muted">{showRot ? "Het schema van vandaag staat hieronder klaar." : "Groepstrainingen met één schema voor iedereen; log de sessie in één keer voor alle aanwezigen."}</p>
         </div>
         <Link href="/trainer/groups/new" className="btn btn-primary">Nieuwe groep</Link>
@@ -36,12 +38,54 @@ export default async function GroupsPage({ searchParams }: { searchParams: { del
               <div className="actions">
                 <Link href={`/print/schema?program=${rot.program.id}`} className="btn">Print / PDF</Link>
                 <Link href={`/trainer/groups/rooster/${rot.week}/${rot.variant}/bewerken`} className="btn">Aanpassen</Link>
-                <Link href="/trainer/groups/rooster" className="btn btn-ghost">Alle 24 schema&apos;s</Link>
+                <a href="#alle-schemas" className="btn btn-ghost">Alle 24 schema&apos;s</a>
               </div>
             </div>
             {rot.program.notes && <p className="body-sm">{rot.program.notes}</p>}
           </div>
           <ProgramDays program={rot.program} />
+        </section>
+      )}
+      {showRot && rotation.length > 0 && (
+        <section className="card" id="alle-schemas">
+          <div className="card-head">
+            <h2 className="h2">Alle 24 groepsschema&apos;s</h2>
+            <Link href="/trainer/groups/rooster" className="body-sm">Rooster en startdatum →</Link>
+          </div>
+          <p className="body-sm muted">
+            {rotation.length} schema&apos;s: per week een voor maandag, dinsdag–woensdag en donderdag–zaterdag. Klik op Bewerken om oefeningen, sets of reps aan te passen; de wijziging geldt voor alle groepsuren op die dag.
+          </p>
+          <div className="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Week</th><th>Periode</th>{VARIANTS.map((v) => <th key={v}>{DAY_LABEL[v]}</th>)}</tr>
+              </thead>
+              <tbody>
+                {blocks.map((b) => (
+                  <tr key={b.block} className={b.block === now.week ? "row-current" : undefined}>
+                    <td style={{ fontWeight: 600, whiteSpace: "nowrap" }}>
+                      Week {b.block}
+                      {b.block === now.week && <span className="tag tag-accent" style={{ marginLeft: 6 }}>{now.started ? "nu" : "eerst"}</span>}
+                    </td>
+                    <td className="body-sm" style={{ whiteSpace: "nowrap" }}>{shortDate(b.from)} – {shortDate(b.to)}</td>
+                    {b.items.map((it, i) =>
+                      it ? (
+                        <td key={i}>
+                          <span className="actions" style={{ flexWrap: "nowrap", gap: 6 }}>
+                            <Link href={`/trainer/groups/rooster/${it.block}/${it.variant}/bewerken`} className="btn btn-sm">Bewerken</Link>
+                            <Link href={`/trainer/groups/rooster/${it.block}/${it.variant}`} className="body-sm">Bekijk</Link>
+                          </span>
+                          <span className="body-sm muted">Schema {schemaNumber(it.block, it.variant)} · {it.total} oefeningen</span>
+                        </td>
+                      ) : (
+                        <td key={i} className="muted">–</td>
+                      ),
+                    )}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </section>
       )}
       {searchParams.deleted && <p className="notice" role="status">Groep verwijderd. De trainingen van de leden blijven bewaard.</p>}

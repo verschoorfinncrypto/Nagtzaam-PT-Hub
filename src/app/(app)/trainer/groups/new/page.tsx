@@ -12,7 +12,7 @@ export default async function NewGroupPage() {
     <>
       <div className="page-head">
         <div>
-          <Link href="/trainer/groups" className="body-sm">← Groepen</Link>
+          <Link href="/trainer/groups" className="body-sm">← Groepsschema&apos;s</Link>
           <h1 className="h1">Nieuwe groep</h1>
         </div>
       </div>

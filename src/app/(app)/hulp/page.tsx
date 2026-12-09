@@ -86,7 +86,7 @@ const TRAINER: Topic[] = [
     title: "Groepstraining",
     video: "groepen",
     steps: [
-      <>Klik bovenin op <b>Groepen</b> en dan op <b>Nieuwe groep</b>.</>,
+      <>Klik bovenin op <b>Groepsschema&apos;s</b> en dan op <b>Nieuwe groep</b>.</>,
       "Typ de naam en het tijdstip. Vink de leden aan. Klik Opslaan.",
       <>Klik op <b>Groepsschema maken</b>. Dat werkt net als een gewoon schema.</>,
       <>Na de les: klik op <b>Sessie loggen</b>. Vink aan wie er was en vul de kilo&apos;s in.</>,
@@ -98,7 +98,7 @@ const TRAINER: Topic[] = [
     id: "rooster",
     title: "Groepsrooster (24 schema's)",
     steps: [
-      <>Klik op <b>Groepen</b>. Het schema van vandaag staat er meteen.</>,
+      <>Klik op <b>Groepsschema&apos;s</b>. Het schema van vandaag staat er meteen.</>,
       <>Elke training een ander schema: <b>maandag</b>, <b>dinsdag–woensdag</b> en <b>donderdag–zaterdag</b>. Week 1 maandag is schema 1, week 1 dinsdag–woensdag schema 2, enzovoort.</>,
       "Na week 8 (schema 24) begint het weer bij week 1.",
       <>Klik op <b>Print / PDF</b> als je de training op papier wilt.</>,
