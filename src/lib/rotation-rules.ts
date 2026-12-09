@@ -28,7 +28,8 @@ export function rotationFor(date: string, start: string) {
   const block = (index % BLOCKS) + 1;
   const blockStart = addDays(start, index * 7 * WEEKS_PER_BLOCK);
   const blockEnd = addDays(blockStart, 7 * WEEKS_PER_BLOCK - 1);
-  const weekday = new Date(date + "T12:00:00Z").getUTCDay();
+  // Voor de start: laat de eerste training zien (die van de startdag), niet die van de weekdag van vandaag.
+  const weekday = new Date((date < start ? start : date) + "T12:00:00Z").getUTCDay();
   return { block, variant: VARIANT_BY_WEEKDAY[weekday], blockStart, blockEnd, cycle: Math.floor(index / BLOCKS) + 1, started: date >= start };
 }
 

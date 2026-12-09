@@ -64,10 +64,10 @@ export default async function GroupPage({ params, searchParams }: { params: { id
           ) : (
             <>
               <p>
-                Volgt het <Link href="/trainer/groups/rooster">groepsrooster</Link>: vandaag <b>Blok {rot?.block} · Training {rot?.variant}</b>.
+                Volgt het <Link href="/trainer/groups/rooster">groepsrooster</Link>: {rot?.started ? "vandaag" : "eerste training"} <b>Blok {rot?.block} · Training {rot?.variant}</b>.
               </p>
               <div className="actions">
-                <Link href={`/trainer/groups/rooster/${rot?.block}/${rot?.variant}`} className="btn">Training van vandaag</Link>
+                <Link href={`/trainer/groups/rooster/${rot?.block}/${rot?.variant}`} className="btn">{rot?.started ? "Training van vandaag" : "Eerste training"}</Link>
               </div>
               <p className="hint">Wil deze groep iets anders dan het rooster? Maak dan een eigen groepsschema; dat gaat dan voor.</p>
             </>

@@ -26,7 +26,7 @@ export default async function GroupsPage({ searchParams }: { searchParams: { del
             <p className="body-sm muted">Blok {rot.block} loopt t/m {shortDate(rot.blockEnd)}. Elke 4 weken een nieuw blok; de weekdag bepaalt A, B of C.</p>
           </div>
           <div className="actions">
-            <Link href={`/trainer/groups/rooster/${rot.block}/${rot.variant}`} className="btn btn-primary">Training van vandaag</Link>
+            <Link href={`/trainer/groups/rooster/${rot.block}/${rot.variant}`} className="btn btn-primary">{rot.started ? "Training van vandaag" : "Eerste training"}</Link>
             <Link href="/trainer/groups/rooster" className="btn">Heel rooster</Link>
           </div>
         </div>

@@ -84,7 +84,7 @@ export default async function RotationPage() {
 
       {todayProgram && (
         <>
-          <h2 className="h2">Training {now.variant} van vandaag</h2>
+          <h2 className="h2">{now.started ? `Training ${now.variant} van vandaag` : `Eerste training: Training ${now.variant} (${longDate(start)})`}</h2>
           <ProgramDays program={todayProgram} />
         </>
       )}
