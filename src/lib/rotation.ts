@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, sql } from "drizzle-orm";
 import { appSettings, db, rotationSlots } from "@/db";
 import { getProgramById } from "./data";
 import { today } from "./format";
@@ -30,4 +30,15 @@ export async function getRotationToday(date = today()) {
   const slots = (await getRotationSlots()).filter((s) => s.block === r.block);
   const programs = await Promise.all(slots.map(async (s) => ({ variant: s.variant as Variant, program: await getProgramById(s.programId) })));
   return { ...r, start, programs: programs.filter((p) => p.program) as { variant: Variant; program: NonNullable<Awaited<ReturnType<typeof getProgramById>>> }[] };
+}
+
+/** Alle trainingen van het rooster met aantal oefeningen, voor het overzicht onder Schema's. */
+export async function getRotationOverview() {
+  const r = await db.execute(sql`
+    select s.block, s.variant, p.id as program_id, p.name,
+           (select count(*)::int from program_days d join program_exercises e on e.day_id = d.id where d.program_id = p.id and e.section = 'main') as main,
+           (select count(*)::int from program_days d join program_exercises e on e.day_id = d.id where d.program_id = p.id) as total
+    from rotation_slots s join programs p on p.id = s.program_id
+    order by s.block, s.variant`);
+  return r.rows as { block: number; variant: Variant; program_id: number; name: string; main: number; total: number }[];
 }
