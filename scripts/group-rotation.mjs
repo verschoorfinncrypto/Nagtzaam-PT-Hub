@@ -5,13 +5,14 @@
 // Elk apparaat zit maar in één station per training. Alle namen moeten bestaan in scripts/exercise-library.mjs.
 
 // Versie van de inhoud: bij een hogere versie vervangt de seed het rooster (zie scripts/seed.mjs).
-export const ROTATION_VERSION = "2";
+export const ROTATION_VERSION = "3";
 
 const P = {
   // Bovenlichaam (elk station een eigen apparaat)
-  vpull: ["Lat pulldown", "Close grip pulldown"], // lat pulldown machine
-  hpull: ["Seated cable row", "One-arm dumbbell row", "Seated cable row", "Chest-supported row", "Barbell row"], // cable row / dumbbells / halter
-  push: ["Dumbbell bench press", "Seated dumbbell press", "Push-up", "Bench press", "Incline dumbbell press", "Half-kneeling dumbbell press"],
+  // Tweede bovenlichaam-compound: meestal een verticale trek, soms een tweede duw (zo zit de lat pulldown niet in elke training)
+  vpull: ["Lat pulldown", "Seated dumbbell press", "Close grip pulldown", "Push-up", "Single arm pulldown", "Lat pulldown", "Half-kneeling dumbbell press"],
+  hpull: ["Seated cable row", "One-arm dumbbell row", "Chest-supported row", "Barbell row", "Seated cable row"], // cable row / dumbbells / halter
+  push: ["Dumbbell bench press", "Bench press", "Incline dumbbell press", "Seated dumbbell press", "Floor press", "Push-up"],
   cable: ["Face pull", "Rear delt fly", "Triceps pushdown", "Cable curl", "Cable fly", "Rear delt fly", "Cable lateral raise", "Biceps curl"], // kabelstation + reverse fly
   // Onderlichaam
   squat: ["Goblet squat", "Sumo squat", "Back squat", "Aquabag squat", "Box squat", "Goblet squat"],
@@ -31,7 +32,7 @@ const P = {
 // Welk apparaat een oefening bezet; twee stations mogen niet hetzelfde apparaat gebruiken.
 const STATION = {
   "Bench press": "rek", "Back squat": "rek",
-  "Lat pulldown": "lat", "Close grip pulldown": "lat",
+  "Lat pulldown": "lat", "Close grip pulldown": "lat", "Single arm pulldown": "kabel",
   "Seated cable row": "row",
   "Face pull": "kabel", "Triceps pushdown": "kabel", "Cable curl": "kabel", "Cable fly": "kabel", "Cable lateral raise": "kabel",
   "Leg extension": "legmachine", "Leg curl": "legcurl",
@@ -49,7 +50,7 @@ const PHASES = [
 
 const POWER = new Set(["Box jump", "Medicine ball slam", "Squat jump"]);
 const TIMED = new Set(["Plank", "Side plank", "Hollow hold", "Mountain climber", "Stir the pot"]);
-const SIDED = new Set(["Side plank", "Bird dog", "One-arm dumbbell row", "Half-kneeling dumbbell press", "Single leg Romanian deadlift"]);
+const SIDED = new Set(["Side plank", "Bird dog", "One-arm dumbbell row", "Half-kneeling dumbbell press", "Single leg Romanian deadlift", "Single arm pulldown"]);
 const ACC = new Set(["Leg extension", "Leg curl", "Glute bridge", "Swiss ball hamstring curl", "Face pull", "Rear delt fly", "Triceps pushdown", "Cable curl", "Cable fly", "Cable lateral raise", "Biceps curl"]);
 const NOTES = {
   "Sumo squat": "Met dumbbell",
@@ -67,6 +68,8 @@ const NOTES = {
   "Calf raise": "Op een step, eventueel met dumbbell",
   "Rear delt fly": "Met dumbbells (reverse fly)",
   "Bulgarian split squat": "Achterste voet op een bankje",
+  "Floor press": "Met dumbbells op de mat",
+  "Single arm pulldown": "Kabelstation, per arm",
 };
 
 const pick = (pool, w, step, off) => pool[(w * step + off) % pool.length];
@@ -97,16 +100,25 @@ function workout(block, vi) {
   first(P.dynamic, 3, 1, (n) => ["warmup", 1, ["World's greatest stretch", "90/90 hip switch", "Lateral band walk", "Monster walk"].includes(n) ? "6 per kant" : "10"]);
 
   const reps = (n) => (SIDED.has(n) ? `${ACC.has(n) ? ph.acc : ph.main} per kant` : ACC.has(n) ? ph.acc : ph.main);
-  // 4 stations bovenlichaam
-  first(P.vpull, 1, 0, (n) => ["main", ph.sets, reps(n)]);
-  first(P.hpull, 1, 2, (n) => ["main", ph.sets, reps(n)]);
-  first(P.push, 1, 0, (n) => ["main", ph.sets, n === "Push-up" ? "max (goede techniek)" : reps(n)]);
-  first(P.cable, 5, 1, (n) => ["main", ph.sets, reps(n)]);
-  // 4 stations onderlichaam
+  const pushReps = (n) => (n === "Push-up" ? "max (goede techniek)" : reps(n));
+  const m0 = items.length;
+  // Compounds (3 boven, 2 onder): squat, hinge, duw, roei, verticale trek of tweede duw
   first(P.squat, 1, 0, (n) => ["main", ph.sets, reps(n)]);
   first(P.hinge, 5, 1, (n) => ["main", ph.sets, reps(n)]);
+  first(P.push, 1, 0, (n) => ["main", ph.sets, pushReps(n)]);
+  first(P.hpull, 3, 2, (n) => ["main", ph.sets, reps(n)]);
+  first(P.vpull, 3, 0, (n) => ["main", ph.sets, pushReps(n)]);
+  const compounds = items.splice(m0);
+  // Daarna eenbenig en de kleinere oefeningen: kabel/armen, leg extension/curl, kuit of sprong
   first(P.uni, 3, 0, (n) => ["main", ph.sets, /lunge|split|step-up/i.test(n) ? ph.uniReps : reps(n)]);
+  first(P.cable, 5, 1, (n) => ["main", ph.sets, reps(n)]);
   first(P.extra, 4, 2, (n) => ["main", ph.sets, POWER.has(n) ? ph.power : n === "Calf raise" ? "15-20" : reps(n)]);
+  const rest = items.splice(m0);
+  // Compounds eerst, elke training een andere als eerste; explosief (box jump / slam) direct erna, uitgerust.
+  const LIGHT = new Set(["Glute bridge", "Swiss ball hamstring curl", "Push-up"]);
+  const heavy = compounds.filter((i) => !LIGHT.has(i.name));
+  const r = (w * 2) % heavy.length;
+  items.push(...heavy.slice(r), ...heavy.slice(0, r), ...compounds.filter((i) => LIGHT.has(i.name)), ...rest.filter((i) => POWER.has(i.name)), ...rest.filter((i) => !POWER.has(i.name)));
   // Buik: 2 oefeningen
   for (const off of [0, 5]) {
     first(P.core, 7, off, (n) => ["main", ph.sets, TIMED.has(n) ? (n === "Side plank" ? `${ph.core} per kant` : ph.core) : SIDED.has(n) ? "10 per kant" : n === "Russian twist" ? "20" : "12"]);
