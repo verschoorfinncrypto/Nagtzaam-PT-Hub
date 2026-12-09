@@ -139,6 +139,7 @@ export function ProgramBuilder({
   activeByClient,
   returnTo,
   group,
+  rotation,
 }: {
   clients: { id: number; name: string; trainerId: number | null; trainerName: string | null }[];
   meId: number;
@@ -151,7 +152,10 @@ export function ProgramBuilder({
   returnTo?: "schemas";
   /** Groepsschema i.p.v. cliëntschema: geen cliëntkeuze. */
   group?: { id: number; name: string };
+  /** Schema uit het groepsrooster (blok + variant). */
+  rotation?: { slotId: number; label: string };
 }) {
+  const fixedTarget = group ? { label: "Groep", name: group.name } : rotation ? { label: "Groepsrooster", name: rotation.label } : null;
   const [exercises, setExercises] = useState(initialExercises);
   const [client, setClient] = useState<number | "">(clientId ?? "");
   const [days, setDays] = useState<Day[]>(() =>
@@ -212,13 +216,14 @@ export function ProgramBuilder({
       <input type="hidden" name="payload" value={payload} />
       {returnTo && <input type="hidden" name="returnTo" value={returnTo} />}
       {group && <input type="hidden" name="groupId" value={group.id} />}
+      {rotation && <input type="hidden" name="rotationSlot" value={rotation.slotId} />}
 
       <section className="card">
         <div className="field-row">
-          {group ? (
+          {fixedTarget ? (
             <div className="field">
-              <span className="label">Groep</span>
-              <p className="h2">{group.name}</p>
+              <span className="label">{fixedTarget.label}</span>
+              <p className="h2">{fixedTarget.name}</p>
             </div>
           ) : (
           <label className="field">
@@ -243,7 +248,7 @@ export function ProgramBuilder({
             <input name="name" defaultValue={initial?.name ?? ""} placeholder="Bijv. Opbouw knie, blok 1" required maxLength={120} />
           </label>
         </div>
-        {!group && clientName && (
+        {!fixedTarget && clientName && (
           <p className="hint">
             Schema voor <b>{clientName}</b>.{" "}
             {replaces ? (
@@ -390,7 +395,9 @@ export function ProgramBuilder({
       <div className="actions">
         <Submit />
         <span className="hint">
-          {group
+          {rotation
+            ? "Dit vervangt de training in het rooster; gelogde sessies blijven bewaard."
+            : group
             ? "Dit wordt het groepsschema. Daarna kun je het in één keer bij alle leden zetten."
             : "Het vorige actieve schema van deze cliënt wordt gearchiveerd; gelogde trainingen blijven bewaard."}
         </span>

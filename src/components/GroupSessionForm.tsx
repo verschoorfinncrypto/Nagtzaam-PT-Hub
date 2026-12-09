@@ -36,6 +36,7 @@ export function GroupSessionForm({
   members,
   previous,
   defaultDate,
+  defaultDayId,
 }: {
   groupId: number;
   days: Day[];
@@ -43,8 +44,10 @@ export function GroupSessionForm({
   /** Laatste gewicht per cliënt per oefening. */
   previous: Record<number, Record<number, number>>;
   defaultDate: string;
+  /** Voorgeselecteerde dag, bijv. de roostertraining van vandaag. */
+  defaultDayId?: number;
 }) {
-  const [dayId, setDayId] = useState(days[0]?.id ?? 0);
+  const [dayId, setDayId] = useState(defaultDayId ?? days[0]?.id ?? 0);
   const day = days.find((d) => d.id === dayId) ?? days[0];
   const [present, setPresent] = useState<Set<number>>(() => new Set(members.map((m) => m.id)));
   const [pain, setPain] = useState<Record<number, string>>({});
@@ -57,7 +60,7 @@ export function GroupSessionForm({
       }
     return c;
   };
-  const [cells, setCells] = useState<Record<string, Cell>>(() => initCells(day));
+  const [cells, setCells] = useState<Record<string, Cell>>(() => initCells(days.find((d) => d.id === (defaultDayId ?? days[0]?.id)) ?? days[0]));
   const [state, action] = useFormState(logGroupSession, {});
   const here = members.filter((m) => present.has(m.id));
 

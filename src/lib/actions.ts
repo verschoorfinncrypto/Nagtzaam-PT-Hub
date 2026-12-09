@@ -19,6 +19,9 @@ import {
   users,
   workouts,
   workoutSets,
+  appSettings,
+  rotationSlots,
+  type User,
 } from "@/db";
 import {
   checkPassword,
@@ -437,6 +440,42 @@ async function programErrorMessage(issue: z.ZodIssue, days: unknown): Promise<st
     : "Controleer het schema: een van de velden klopt niet.";
 }
 
+type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
+type ProgramDaysInput = z.infer<typeof programSchema>["days"];
+
+async function insertDays(tx: Tx, programId: number, days: ProgramDaysInput) {
+  for (const [i, day] of days.entries()) {
+    const [pd] = await tx.insert(programDays).values({ programId, name: day.name, position: i }).returning({ id: programDays.id });
+    await tx.insert(programExercises).values(
+      day.items.map((it, j) => ({
+        dayId: pd.id,
+        exerciseId: it.exerciseId,
+        section: it.section,
+        position: j,
+        sets: it.sets,
+        reps: it.reps,
+        rpe: it.rpe || null,
+        rest: it.rest || null,
+        painLimit: it.painLimit || null,
+        load: it.load || null,
+        notes: it.notes || null,
+      })),
+    );
+  }
+}
+
+/** Startdatum van het groepsrooster (een maandag). */
+export async function setRotationStart(_: FormResult, form: FormData): Promise<FormResult> {
+  const me = await requireUser("trainer");
+  if (!me.isAdmin) return { error: "Alleen de beheerder kan de startdatum wijzigen." };
+  const date = String(form.get("start") ?? "");
+  if (!isoDate.safeParse(date).success) return { error: "Kies een geldige datum." };
+  if (new Date(date + "T12:00:00Z").getUTCDay() !== 1) return { error: "Kies een maandag, dan begint elk blok netjes op maandag." };
+  await db.insert(appSettings).values({ key: "rotation_start", value: date }).onConflictDoUpdate({ target: appSettings.key, set: { value: date } });
+  revalidatePath("/", "layout");
+  return { ok: "Startdatum opgeslagen." };
+}
+
 export async function saveProgram(_: FormResult, form: FormData): Promise<FormResult> {
   let days: unknown;
   try {
@@ -445,15 +484,33 @@ export async function saveProgram(_: FormResult, form: FormData): Promise<FormRe
     return { error: "Kon het schema niet lezen." };
   }
   const groupId = Number(form.get("groupId")) || null;
+  const rotationSlotId = Number(form.get("rotationSlot")) || null;
   const parsed = programSchema.safeParse({
-    clientId: groupId ? 1 : form.get("clientId"), // bij een groepsschema telt de cliënt niet
+    clientId: groupId || rotationSlotId ? 1 : form.get("clientId"), // bij een groeps- of roosterschema telt de cliënt niet
     name: form.get("name"),
     notes: form.get("notes") || undefined,
     days,
   });
   if (!parsed.success) return { error: await programErrorMessage(parsed.error.issues[0], days) };
   const d = parsed.data;
-  let viewer;
+  let viewer: User;
+  if (rotationSlotId) {
+    const me = await requireUser("trainer");
+    viewer = me;
+    const [slot] = await db.select().from(rotationSlots).where(eq(rotationSlots.id, rotationSlotId)).limit(1);
+    if (!slot) return { error: "Dit roosterschema bestaat niet meer." };
+    await db.transaction(async (tx) => {
+      const [p] = await tx
+        .insert(programs)
+        .values({ clientId: null, groupId: null, trainerId: me.id, name: d.name, notes: d.notes ?? null, active: true })
+        .returning({ id: programs.id });
+      await insertDays(tx, p.id, d.days);
+      await tx.update(programs).set({ active: false }).where(eq(programs.id, slot.programId));
+      await tx.update(rotationSlots).set({ programId: p.id }).where(eq(rotationSlots.id, slot.id));
+    });
+    revalidatePath("/", "layout");
+    redirect(`/trainer/groups/rooster/${slot.block}/${slot.variant}?saved=1`);
+  }
   if (groupId) {
     viewer = await requireUser("trainer");
     const [g] = await db.select({ id: groups.id }).from(groups).where(eq(groups.id, groupId)).limit(1);
@@ -472,24 +529,7 @@ export async function saveProgram(_: FormResult, form: FormData): Promise<FormRe
       .insert(programs)
       .values({ clientId: groupId ? null : d.clientId, groupId, trainerId: viewer.id, name: d.name, notes: d.notes ?? null, active: true })
       .returning({ id: programs.id });
-    for (const [i, day] of d.days.entries()) {
-      const [pd] = await tx.insert(programDays).values({ programId: p.id, name: day.name, position: i }).returning({ id: programDays.id });
-      await tx.insert(programExercises).values(
-        day.items.map((it, j) => ({
-          dayId: pd.id,
-          exerciseId: it.exerciseId,
-          section: it.section,
-          position: j,
-          sets: it.sets,
-          reps: it.reps,
-          rpe: it.rpe || null,
-          rest: it.rest || null,
-          painLimit: it.painLimit || null,
-          load: it.load || null,
-          notes: it.notes || null,
-        })),
-      );
-    }
+    await insertDays(tx, p.id, d.days);
   });
   revalidatePath("/", "layout");
   if (groupId) redirect(`/trainer/groups/${groupId}?program=1`);

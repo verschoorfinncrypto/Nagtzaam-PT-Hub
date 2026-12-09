@@ -3,6 +3,7 @@
 import bcrypt from "bcryptjs";
 import pg from "pg";
 import { EXERCISE_LIBRARY } from "./exercise-library.mjs";
+import { ROTATION, ROTATION_START } from "./group-rotation.mjs";
 
 const url = process.env.DATABASE_URL;
 const local = /localhost|127\.0\.0\.1|\.railway\.internal|sslmode=disable/.test(url ?? "");
@@ -46,6 +47,40 @@ try {
     );
     const admin = r.rows.find((x) => x.is_admin);
     console.log(admin ? `Beheerder: ${admin.email}` : `Let op: geen trainer met e-mail ${adminEmail}; er is nu geen beheerder.`);
+  }
+  // Groepsrooster: één keer inladen; daarna beheert de trainer het in de hub.
+  await pool.query("INSERT INTO app_settings (key, value) VALUES ('rotation_start', $1) ON CONFLICT (key) DO NOTHING", [ROTATION_START]);
+  const { rows: slots } = await pool.query("SELECT count(*)::int AS n FROM rotation_slots");
+  const { rows: tr } = await pool.query("SELECT id FROM users WHERE role = 'trainer' ORDER BY is_admin DESC, id LIMIT 1");
+  if (slots[0].n === 0 && tr[0]) {
+    const { rows: ex } = await pool.query("SELECT id, name FROM exercises");
+    const id = new Map(ex.map((e) => [e.name, e.id]));
+    const client = await pool.connect();
+    try {
+      await client.query("BEGIN");
+      for (const w of ROTATION) {
+        const p = await client.query(
+          "INSERT INTO programs (client_id, group_id, trainer_id, name, notes, active) VALUES (NULL, NULL, $1, $2, $3, true) RETURNING id",
+          [tr[0].id, w.name, w.notes],
+        );
+        const d = await client.query("INSERT INTO program_days (program_id, name, position) VALUES ($1, $2, 0) RETURNING id", [p.rows[0].id, `Training ${w.variant}`]);
+        for (const [pos, it] of w.items.entries()) {
+          if (!id.has(it.name)) throw new Error(`Oefening ontbreekt in de bibliotheek: ${it.name}`);
+          await client.query(
+            "INSERT INTO program_exercises (day_id, exercise_id, section, position, sets, reps, rest, notes) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)",
+            [d.rows[0].id, id.get(it.name), it.section, pos, it.sets, it.reps, it.rest, it.notes],
+          );
+        }
+        await client.query("INSERT INTO rotation_slots (block, variant, program_id) VALUES ($1, $2, $3)", [w.block, w.variant, p.rows[0].id]);
+      }
+      await client.query("COMMIT");
+      console.log(`Groepsrooster ingeladen: ${ROTATION.length} trainingen.`);
+    } catch (e) {
+      await client.query("ROLLBACK");
+      throw e;
+    } finally {
+      client.release();
+    }
   }
   console.log("Seed klaar.");
 } catch (err) {

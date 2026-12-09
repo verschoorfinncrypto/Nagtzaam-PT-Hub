@@ -183,4 +183,27 @@ export const bodyWeights = pgTable(
   (t) => [uniqueIndex("body_weights_client_date_uq").on(t.clientId, t.date)],
 );
 
+/**
+ * Groepsrooster: 12 blokken van 4 weken, elk met training A, B en C. Welke variant geldt hangt af van de weekdag
+ * (zie src/lib/rotation.ts). Een rij wijst naar het schema (programs zonder cliënt en zonder groep).
+ */
+export const rotationSlots = pgTable(
+  "rotation_slots",
+  {
+    id: serial("id").primaryKey(),
+    block: integer("block").notNull(),
+    variant: text("variant", { enum: ["A", "B", "C"] }).notNull(),
+    programId: integer("program_id")
+      .notNull()
+      .references(() => programs.id, { onDelete: "cascade" }),
+  },
+  (t) => [uniqueIndex("rotation_slots_block_variant_uq").on(t.block, t.variant)],
+);
+
+/** Losse instellingen van de praktijk, zoals de startdatum van het groepsrooster. */
+export const appSettings = pgTable("app_settings", {
+  key: text("key").primaryKey(),
+  value: text("value").notNull(),
+});
+
 export type User = typeof users.$inferSelect;

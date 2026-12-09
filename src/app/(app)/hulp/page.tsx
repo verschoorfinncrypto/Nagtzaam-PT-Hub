@@ -94,6 +94,19 @@ const TRAINER: Topic[] = [
     tip: <>Wil je dat de leden het groepsschema ook in hun eigen hub zien? Klik op <b>Bij alle leden zetten</b>.</>,
   },
   {
+    id: "rooster",
+    title: "Groepsrooster (elke 4 weken nieuw)",
+    steps: [
+      <>Klik op <b>Groepen</b>. Bovenaan zie je de training van vandaag.</>,
+      "Er zijn 12 blokken van 4 weken. Elke 4 weken begint vanzelf het volgende blok.",
+      <>Elk blok heeft training <b>A</b>, <b>B</b> en <b>C</b>. De dag bepaalt welke: A op ma en di, B op wo en za, C op do en vr.</>,
+      <>Klik op <b>Print / PDF</b> als je de training op papier wilt.</>,
+      <>Na de les: <b>Sessie loggen</b> bij de groep. De training van vandaag staat al klaar.</>,
+      <>Iets veranderen? Open de training en klik op <b>Aanpassen</b>. Dat geldt dan voor alle groepsuren.</>,
+    ],
+    tip: "Komt iemand 2 of 3 keer per week? Dan doet hij vanzelf elke keer een andere training.",
+  },
+  {
     id: "oefeningen",
     title: "Oefeningen zoeken, toevoegen en video koppelen",
     video: "oefening-toevoegen",

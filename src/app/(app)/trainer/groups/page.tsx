@@ -2,12 +2,13 @@ import Link from "next/link";
 import { requireUser } from "@/lib/auth";
 import { getGroups } from "@/lib/data";
 import { shortDate } from "@/lib/format";
+import { getRotationToday } from "@/lib/rotation";
 
 export const metadata = { title: "Groepen" };
 
 export default async function GroupsPage({ searchParams }: { searchParams: { deleted?: string } }) {
   const me = await requireUser("trainer");
-  const list = await getGroups();
+  const [list, rot] = await Promise.all([getGroups(), getRotationToday()]);
   return (
     <>
       <div className="page-head">
@@ -17,6 +18,19 @@ export default async function GroupsPage({ searchParams }: { searchParams: { del
         </div>
         <Link href="/trainer/groups/new" className="btn btn-primary">Nieuwe groep</Link>
       </div>
+      <section className="card">
+        <div className="card-head">
+          <div>
+            <p className="label">{rot.started ? "Groepsrooster vandaag" : "Groepsrooster start binnenkort"}</p>
+            <h2 className="h2">Blok {rot.block} · Training {rot.variant}</h2>
+            <p className="body-sm muted">Blok {rot.block} loopt t/m {shortDate(rot.blockEnd)}. Elke 4 weken een nieuw blok; de weekdag bepaalt A, B of C.</p>
+          </div>
+          <div className="actions">
+            <Link href={`/trainer/groups/rooster/${rot.block}/${rot.variant}`} className="btn btn-primary">Training van vandaag</Link>
+            <Link href="/trainer/groups/rooster" className="btn">Heel rooster</Link>
+          </div>
+        </div>
+      </section>
       {searchParams.deleted && <p className="notice" role="status">Groep verwijderd. De trainingen van de leden blijven bewaard.</p>}
       {list.length === 0 ? (
         <div className="empty">
@@ -34,10 +48,10 @@ export default async function GroupsPage({ searchParams }: { searchParams: { del
                     <td>{g.schedule ?? <span className="muted">–</span>}</td>
                     <td>{g.trainer_name ?? <span className="muted">–</span>}{g.trainer_id === me.id && <span className="muted"> (jij)</span>}</td>
                     <td>{g.members}</td>
-                    <td>{g.program_name ?? <span className="tag tag-alert">Geen schema</span>}</td>
+                    <td>{g.program_name ?? <span className="muted">Groepsrooster</span>}</td>
                     <td>{g.last_session ? shortDate(g.last_session) : <span className="muted">nog niet</span>}</td>
                     <td style={{ textAlign: "right" }}>
-                      {g.program_name && <Link href={`/trainer/groups/${g.id}/session`} className="btn btn-sm btn-primary">Sessie loggen</Link>}
+                      {g.members > 0 && <Link href={`/trainer/groups/${g.id}/session`} className="btn btn-sm btn-primary">Sessie loggen</Link>}
                     </td>
                   </tr>
                 ))}

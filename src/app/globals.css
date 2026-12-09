@@ -371,3 +371,6 @@ table.builder td { padding-right: 8px; }
 .help-steps li::before { content: counter(step); width: 36px; height: 36px; border-radius: 50%; background: var(--brand); color: #fff; font-weight: 700; display: grid; place-items: center; }
 .help-tip { background: var(--brand-tint); border-radius: 12px; padding: 12px 14px; font-size: 15px; }
 @media (max-width: 760px) { .help-topic, .help-topic.mobile { grid-template-columns: 1fr; } .help-topic.mobile video { max-width: 300px; margin: 0 auto; } }
+
+/* Groepsrooster */
+.row-current td { background: var(--brand-tint); }

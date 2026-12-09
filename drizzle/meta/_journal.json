@@ -78,6 +78,13 @@
       "when": 1793788067805,
       "tag": "0010_invites",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796800000477,
+      "tag": "0011_rotation",
+      "breakpoints": true
     }
   ]
 }

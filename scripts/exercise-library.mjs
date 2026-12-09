@@ -38,6 +38,7 @@ const RAW = [
   ["Back squat", "Kniedominant", "Knie", "Halter", "K", 3, "Quadriceps, bilspieren, adductoren", "Halter op de bovenrug, voeten schouderbreed; zak tot minimaal parallel met knieën in lijn met de tenen en een neutrale rug."],
   ["Front squat", "Kniedominant", "Knie", "Halter", "K", 3, "Quadriceps, bilspieren, bovenrug", "Halter vóór op de schouders, ellebogen hoog; blijf rechtop en zak diep tussen je hielen."],
   ["Goblet squat", "Kniedominant", "Knie", "Dumbbell", "B", 1, "Quadriceps, bilspieren, core", "Houd een dumbbell of kettlebell tegen je borst; zak rechtop tussen je knieën en duw door je hele voet omhoog."],
+  ["Sumo squat", "Kniedominant", "Heup", "Kettlebell", "K", 1, "Bilspieren, adductoren, quadriceps", "Brede stand, tenen iets naar buiten, kettlebell of dumbbell tussen de benen; zak rechtop en duw de knieën naar buiten."],
   ["Box squat", "Kniedominant", "Knie", "Bank of box", "B", 1, "Quadriceps, bilspieren", "Zak gecontroleerd tot je zitvlak de box raakt, blijf onder spanning en kom zonder af te zetten omhoog. Hoogte van de box bepaalt de diepte."],
   ["Sit-to-stand", "Kniedominant", "Knie", "Bank of box", "R", 1, "Quadriceps, bilspieren", "Vanuit zit op een stoel opstaan zonder handen, neus over de tenen; langzaam (3 tellen) weer gaan zitten."],
   ["Wall sit", "Kniedominant", "Knie", "Lichaamsgewicht", "R", 1, "Quadriceps", "Rug tegen de muur, knieën tussen 45° en 90° gebogen; houd de positie vast. Isometrisch en daardoor vaak goed te verdragen bij knieklachten."],

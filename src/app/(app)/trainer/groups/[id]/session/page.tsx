@@ -4,6 +4,8 @@ import { GroupSessionForm } from "@/components/GroupSessionForm";
 import { requireUser } from "@/lib/auth";
 import { getGroup, getLastSets } from "@/lib/data";
 import { today } from "@/lib/format";
+import { getRotationToday } from "@/lib/rotation";
+import { DAYS_OF_VARIANT } from "@/lib/rotation-rules";
 
 export const metadata = { title: "Groepssessie loggen" };
 
@@ -11,6 +13,13 @@ export default async function GroupSessionPage({ params }: { params: { id: strin
   await requireUser("trainer");
   const group = await getGroup(Number(params.id));
   if (!group) notFound();
+  const rot = group.program ? null : await getRotationToday();
+  const days = group.program
+    ? group.program.days.map((d) => ({ id: d.id, name: d.name, items: d.items }))
+    : rot!.programs.flatMap(({ variant, program }) =>
+        program.days.slice(0, 1).map((d) => ({ id: d.id, name: `Blok ${rot!.block} · Training ${variant} (${DAYS_OF_VARIANT[variant]})`, items: d.items, variant })),
+      );
+  const defaultDayId = rot ? (days as { id: number; variant?: string }[]).find((d) => d.variant === rot.variant)?.id : undefined;
   const previous: Record<number, Record<number, number>> = {};
   await Promise.all(
     group.members.map(async (m) => {
@@ -27,9 +36,9 @@ export default async function GroupSessionPage({ params }: { params: { id: strin
           <p className="muted">{group.name}{group.schedule ? ` · ${group.schedule}` : ""}</p>
         </div>
       </div>
-      {!group.program ? (
+      {days.length === 0 ? (
         <div className="empty">
-          Deze groep heeft nog geen schema. <Link href={`/trainer/groups/${group.id}/schema`}>Maak eerst een groepsschema</Link>.
+          Er is nog geen training. <Link href={`/trainer/groups/${group.id}/schema`}>Maak een groepsschema</Link> of vul het <Link href="/trainer/groups/rooster">groepsrooster</Link>.
         </div>
       ) : group.members.length === 0 ? (
         <div className="empty">
@@ -38,7 +47,8 @@ export default async function GroupSessionPage({ params }: { params: { id: strin
       ) : (
         <GroupSessionForm
           groupId={group.id}
-          days={group.program.days.map((d) => ({ id: d.id, name: d.name, items: d.items }))}
+          days={days}
+          defaultDayId={defaultDayId}
           members={group.members}
           previous={previous}
           defaultDate={today()}
