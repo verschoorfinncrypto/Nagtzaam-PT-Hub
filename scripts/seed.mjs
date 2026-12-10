@@ -56,6 +56,15 @@ try {
     const del = await pool.query("DELETE FROM programs WHERE id IN (SELECT program_id FROM rotation_slots)");
     if (del.rowCount) console.log(`Groepsrooster vervangen door versie ${ROTATION_VERSION} (${del.rowCount} oude trainingen weg).`);
   }
+  // Eenmalig: 4 sets → 3 sets in de bestaande groepsschema's, zonder andere aanpassingen uit de hub te overschrijven.
+  const { rows: s3 } = await pool.query("SELECT 1 FROM app_settings WHERE key = 'rotation_sets3'");
+  if (!s3.length) {
+    const up = await pool.query(
+      "UPDATE program_exercises SET sets = 3 WHERE sets = 4 AND day_id IN (SELECT d.id FROM program_days d JOIN rotation_slots s ON s.program_id = d.program_id)",
+    );
+    await pool.query("INSERT INTO app_settings (key, value) VALUES ('rotation_sets3', 'true') ON CONFLICT (key) DO NOTHING");
+    if (up.rowCount) console.log(`Groepsschema's: ${up.rowCount} oefeningen van 4 naar 3 sets.`);
+  }
   const { rows: slots } = await pool.query("SELECT count(*)::int AS n FROM rotation_slots");
   const { rows: tr } = await pool.query("SELECT id FROM users WHERE role = 'trainer' ORDER BY is_admin DESC, id LIMIT 1");
   if (slots[0].n === 0 && tr[0]) {

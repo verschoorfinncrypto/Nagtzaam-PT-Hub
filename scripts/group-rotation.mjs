@@ -46,8 +46,8 @@ const STATION = {
 const PHASES = [
   { name: "Basis & techniek", sets: 3, main: "12-15", acc: "15", uniReps: "10 per been", power: "6", core: "30 s" },
   { name: "Opbouw", sets: 3, main: "10-12", acc: "12-15", uniReps: "10 per been", power: "8", core: "40 s" },
-  { name: "Kracht", sets: 4, main: "8-10", acc: "12", uniReps: "8 per been", power: "6", core: "45 s" },
-  { name: "Kracht & explosief", sets: 4, main: "6-8", acc: "10-12", uniReps: "8 per been", power: "5", core: "45 s" },
+  { name: "Kracht", sets: 3, main: "8-10", acc: "12", uniReps: "8 per been", power: "6", core: "45 s" },
+  { name: "Kracht & explosief", sets: 3, main: "6-8", acc: "10-12", uniReps: "8 per been", power: "5", core: "45 s" },
 ];
 
 const POWER = new Set(["Box jump", "Medicine ball slam", "Squat jump"]);
