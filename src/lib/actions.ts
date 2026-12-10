@@ -23,6 +23,8 @@ import {
   workoutSets,
   appSettings,
   rotationSlots,
+  functionTests,
+  selfReports,
   type User,
 } from "@/db";
 import {
@@ -40,6 +42,8 @@ import {
   viewingTrainer,
 } from "./auth";
 import { parseNum, today } from "./format";
+import { canSeeFunctionTests, setFunctionTestsPublishedValue } from "./function-tests-server";
+import { TESTS, type TestKey } from "./function-tests";
 
 export type FormResult = { error?: string; ok?: string };
 
@@ -806,4 +810,89 @@ export async function changePassword(_: FormResult, form: FormData): Promise<For
   if (next !== repeat) return { error: "De twee nieuwe wachtwoorden zijn niet hetzelfde." };
   await db.update(users).set({ passwordHash: await hashPassword(next) }).where(eq(users.id, u.id));
   return { ok: "Je wachtwoord is gewijzigd." };
+}
+
+/* ---------- Functietesten ---------- */
+
+/** Functietest opslaan (trainer). Op dezelfde dag vult een tweede invoer de eerste aan. */
+export async function saveFunctionTest(_: FormResult, form: FormData): Promise<FormResult> {
+  const me = await requireUser("trainer");
+  if (!(await canSeeFunctionTests())) return { error: "Functietesten zijn nog niet beschikbaar." };
+  const clientId = Number(form.get("clientId"));
+  const date = String(form.get("date") ?? today());
+  if (!isoDate.safeParse(date).success) return { error: "Ongeldige datum." };
+  if (date > today()) return { error: "Een datum in de toekomst kan niet." };
+  await requireClientAccess(clientId);
+
+  const values: Partial<Record<TestKey, number>> = {};
+  for (const t of TESTS) {
+    const raw = form.get(t.key);
+    if (raw == null || String(raw).trim() === "") continue;
+    const n = parseNum(raw);
+    if (!Number.isFinite(n) || n < t.min || n > t.max) return { error: `${t.label}: vul een waarde in tussen ${t.min} en ${t.max} ${t.unit}.` };
+    values[t.key] = t.step === "1" ? Math.round(n) : Math.round(n * 10) / 10;
+  }
+  if (!Object.keys(values).length) return { error: "Vul minstens één testresultaat in." };
+  const aid = String(form.get("aid") ?? "").trim().slice(0, 60) || null;
+  const note = String(form.get("note") ?? "").trim().slice(0, 300) || null;
+
+  const set: Record<string, unknown> = { ...values, trainerId: me.id };
+  if (aid) set.aid = aid;
+  if (note) set.note = note;
+  await db
+    .insert(functionTests)
+    .values({ clientId, date, aid, note, trainerId: me.id, ...values })
+    .onConflictDoUpdate({ target: [functionTests.clientId, functionTests.date], set });
+  revalidatePath("/", "layout");
+  return { ok: "Testresultaten opgeslagen." };
+}
+
+export async function deleteFunctionTest(form: FormData) {
+  await requireUser("trainer");
+  if (!(await canSeeFunctionTests())) return;
+  const id = Number(form.get("id"));
+  const [row] = await db.select().from(functionTests).where(eq(functionTests.id, id)).limit(1);
+  if (!row) return;
+  await requireClientAccess(row.clientId);
+  await db.delete(functionTests).where(eq(functionTests.id, id));
+  revalidatePath("/", "layout");
+}
+
+/** Eigen ervaring (cliënt): pijn afgelopen week en verandering sinds de start. */
+export async function saveSelfReport(_: FormResult, form: FormData): Promise<FormResult> {
+  const me = await requireUser("client");
+  if (!(await canSeeFunctionTests())) return { error: "Deze vragen zijn nog niet beschikbaar." };
+  const date = today();
+  const painRaw = String(form.get("painWeek") ?? "").trim();
+  const changeRaw = String(form.get("change") ?? "").trim();
+  const painWeek = painRaw === "" ? null : Number(painRaw);
+  const change = changeRaw === "" ? null : Number(changeRaw);
+  if (painWeek != null && (!Number.isInteger(painWeek) || painWeek < 0 || painWeek > 10)) return { error: "Kies een pijnscore van 0 tot 10." };
+  if (change != null && (!Number.isInteger(change) || change < -3 || change > 3)) return { error: "Kies hoe het gaat vergeleken met de start." };
+  const note = String(form.get("note") ?? "").trim().slice(0, 500) || null;
+  if (painWeek == null && change == null && !note) return { error: "Vul minstens één vraag in." };
+  await db
+    .insert(selfReports)
+    .values({ clientId: me.id, date, painWeek, change, note })
+    .onConflictDoUpdate({ target: [selfReports.clientId, selfReports.date], set: { painWeek, change, note } });
+  revalidatePath("/", "layout");
+  return { ok: "Bedankt, je antwoorden zijn opgeslagen." };
+}
+
+export async function deleteSelfReport(form: FormData) {
+  const me = await requireUser("client");
+  const id = Number(form.get("id"));
+  await db.delete(selfReports).where(and(eq(selfReports.id, id), eq(selfReports.clientId, me.id)));
+  revalidatePath("/", "layout");
+}
+
+/** Functietesten vrijgeven voor alle trainers en cliënten (of weer alleen voor de beheerder). */
+export async function setFunctionTestsPublished(form: FormData) {
+  const me = await requireUser("trainer");
+  if (!me.isAdmin || (await currentSession())?.by) return;
+  const value = form.get("published") === "true";
+  await setFunctionTestsPublishedValue(value);
+  revalidatePath("/", "layout");
+  const back = String(form.get("back") ?? "");
+  redirect(/^\/trainer\/clients\/\d+$/.test(back) ? `${back}?tests=${value}#functietesten` : "/trainer");
 }

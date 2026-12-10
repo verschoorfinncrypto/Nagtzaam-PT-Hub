@@ -376,3 +376,9 @@ table.builder td { padding-right: 8px; }
 .row-current td { background: var(--brand-tint); }
 
 .visibility-card { background: var(--brand-tint); }
+
+/* Functietesten */
+.test-inputs { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+.test-input { display: grid; gap: 4px; align-content: start; padding: 12px; border: 1px solid var(--line); border-radius: var(--radius-sm); }
+.test-input summary { cursor: pointer; color: var(--positive); }
+.test-input details p { margin-top: 4px; }

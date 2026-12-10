@@ -24,8 +24,9 @@ const TRAINER_NAV = [
   { href: "/hulp", label: "Hulp" },
 ];
 
-export function Shell({ user, viewer, children }: { user: User; viewer?: User | null; children: React.ReactNode }) {
-  const nav = user.role === "trainer" ? TRAINER_NAV : CLIENT_NAV;
+export function Shell({ user, viewer, showTests = false, children }: { user: User; viewer?: User | null; showTests?: boolean; children: React.ReactNode }) {
+  const clientNav = showTests ? CLIENT_NAV.flatMap((i) => (i.href === "/progress" ? [i, { href: "/tests", label: "Testen" }] : [i])) : CLIENT_NAV;
+  const nav = user.role === "trainer" ? TRAINER_NAV : clientNav;
   return (
     <>
       {viewer && (

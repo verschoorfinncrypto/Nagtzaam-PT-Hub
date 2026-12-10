@@ -206,4 +206,43 @@ export const appSettings = pgTable("app_settings", {
   value: text("value").notNull(),
 });
 
+/**
+ * Functietesten (OARSI-testen zonder apparatuur), afgenomen en ingevuld door een trainer.
+ * Eén rij per cliënt per dag; lege velden = test niet gedaan. Definities in src/lib/function-tests.ts.
+ */
+export const functionTests = pgTable(
+  "function_tests",
+  {
+    id: serial("id").primaryKey(),
+    clientId: integer("client_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    date: date("date").notNull(),
+    chairStand: integer("chair_stand"),
+    tugSec: doublePrecision("tug_sec"),
+    walk40Sec: doublePrecision("walk40_sec"),
+    walk6minM: integer("walk6min_m"),
+    aid: text("aid"),
+    note: text("note"),
+    trainerId: integer("trainer_id").references((): AnyPgColumn => users.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("function_tests_client_date_uq").on(t.clientId, t.date)],
+);
+
+/** Subjectieve ervaring, ingevuld door de cliënt zelf: pijn afgelopen week en hoe het gaat vergeleken met de start. */
+export const selfReports = pgTable(
+  "self_reports",
+  {
+    id: serial("id").primaryKey(),
+    clientId: integer("client_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    date: date("date").notNull(),
+    painWeek: integer("pain_week"),
+    change: integer("change"),
+    note: text("note"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("self_reports_client_date_uq").on(t.clientId, t.date)],
+);
+
 export type User = typeof users.$inferSelect;
+export type FunctionTest = typeof functionTests.$inferSelect;
+export type SelfReport = typeof selfReports.$inferSelect;

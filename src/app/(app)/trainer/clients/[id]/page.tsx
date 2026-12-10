@@ -4,7 +4,9 @@ import { DeleteClientButton } from "@/components/DeleteClientButton";
 import { CheckinCard, ProgramDays, RecentWorkouts } from "@/components/overview";
 import { BodyProfileForm, MeasurementForm, MeasurementSummary, MeasurementTable } from "@/components/measurements";
 import { ProgressView } from "@/components/ProgressView";
-import { stopProgram, updateClient, viewAsClient } from "@/lib/actions";
+import { setFunctionTestsPublished, stopProgram, updateClient, viewAsClient } from "@/lib/actions";
+import { FunctionTestForm, FunctionTestResults, RetestHint, SelfReportList } from "@/components/function-tests";
+import { canSeeFunctionTests, getFunctionTests, getFunctionTestsPublished, getSelfReports } from "@/lib/function-tests-server";
 import { displayEmail, hasLogin, requireClientAccess, requireUser } from "@/lib/auth";
 import { InviteCard } from "@/components/InviteCard";
 import { mailConfigured } from "@/lib/mail";
@@ -17,10 +19,14 @@ export default async function ClientPage({
   searchParams,
 }: {
   params: { id: string };
-  searchParams: { created?: string; program?: string; ex?: string; m?: string };
+  searchParams: { created?: string; program?: string; ex?: string; m?: string; t?: string; tests?: string };
 }) {
-  await requireUser("trainer");
+  const me = await requireUser("trainer");
   const { client } = await requireClientAccess(Number(params.id));
+  const showTests = await canSeeFunctionTests();
+  const [tests, reports, testsPublished] = showTests
+    ? await Promise.all([getFunctionTests(client.id), getSelfReports(client.id), getFunctionTestsPublished()])
+    : [[], [], false];
   const [program, weights, recent, trainers, checkins] = await Promise.all([
     getActiveProgram(client.id),
     getBodyWeights(client.id, 3650),
@@ -106,6 +112,47 @@ export default async function ClientPage({
           </>
         }
       />
+
+      {showTests && (
+        <section className="card" id="functietesten">
+          <div className="card-head">
+            <h2 className="h2">Functietesten</h2>
+            <RetestHint rows={tests} />
+          </div>
+          {me.isAdmin && (
+            <form action={setFunctionTestsPublished} className={testsPublished ? "actions" : "actions visibility-card"} style={{ justifyContent: "space-between", padding: testsPublished ? 0 : 12, borderRadius: 8 }}>
+              <input type="hidden" name="published" value={testsPublished ? "false" : "true"} />
+              <input type="hidden" name="back" value={`/trainer/clients/${client.id}`} />
+              <span>
+                <b>{testsPublished ? "Zichtbaar voor alle trainers en cliënten." : "Alleen zichtbaar voor jou."}</b>{" "}
+                <span className="body-sm muted">
+                  {testsPublished
+                    ? "Trainers vullen testen in; cliënten zien hun eigen resultaten onder Testen."
+                    : "Andere trainers en cliënten zien de testen nog niet. Via \"Bekijk als cliënt\" zie je wat de cliënt straks ziet."}
+                </span>
+              </span>
+              <button type="submit" className={testsPublished ? "btn btn-sm" : "btn btn-sm btn-primary"}>
+                {testsPublished ? "Weer verbergen" : "Vrijgeven voor iedereen"}
+              </button>
+            </form>
+          )}
+          {searchParams.tests && (
+            <p className="notice" role="status">{searchParams.tests === "true" ? "Functietesten zijn nu zichtbaar voor iedereen." : "Functietesten zijn weer alleen zichtbaar voor jou."}</p>
+          )}
+          <FunctionTestResults rows={tests} test={searchParams.t} baseHref={`/trainer/clients/${client.id}`} canDelete />
+          <div className="grid grid-2" style={{ alignItems: "start" }}>
+            <div className="stack">
+              <h3 className="h2">Test invoeren voor {client.name.split(" ")[0]}</h3>
+              <FunctionTestForm clientId={client.id} />
+            </div>
+            <div className="stack">
+              <h3 className="h2">Eigen ervaring van {client.name.split(" ")[0]}</h3>
+              <p className="body-sm muted">Vult de cliënt zelf in onder Testen: pijn afgelopen week en hoe het gaat vergeleken met de start.</p>
+              <SelfReportList rows={reports} canDelete={false} />
+            </div>
+          </div>
+        </section>
+      )}
 
       <section className="card">
         <div className="card-head">
