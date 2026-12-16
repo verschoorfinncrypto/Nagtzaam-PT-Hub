@@ -42,8 +42,8 @@ export function FunctionTestForm({ clientId }: { clientId: number }) {
         {TESTS.map((t) => (
           <div key={t.key} className="test-input">
             <label className="field">
-              <span className="label">{t.label} ({t.unit === "s" ? "seconden" : t.unit === "m" ? "meter" : "aantal keer"})</span>
-              <input name={t.key} inputMode={t.step === "1" ? "numeric" : "decimal"} placeholder={t.key === "tugSec" ? "9,5" : t.key === "walk40Sec" ? "28,4" : t.key === "chairStand" ? "12" : "420"} />
+              <span className="label">{t.label} ({t.unit === "s" ? "seconden" : t.unit === "m" ? "meter" : t.unit === "kg" ? "kg" : "aantal keer"})</span>
+              <input name={t.key} inputMode={t.step === "1" ? "numeric" : "decimal"} placeholder={t.key === "tugSec" ? "9,5" : t.key === "walk40Sec" ? "28,4" : t.key === "chairStand" ? "12" : t.key.startsWith("grip") ? "28,5" : "420"} />
             </label>
             <details>
               <summary className="body-sm">Zo neem je de test af</summary>

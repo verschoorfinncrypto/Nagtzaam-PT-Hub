@@ -1,6 +1,6 @@
 import "server-only";
 import { asc, eq } from "drizzle-orm";
-import { appSettings, db, functionTests, selfReports } from "@/db";
+import { appSettings, db, functionTests, selfReports, strengthTests } from "@/db";
 import { currentUser, viewingTrainer } from "./auth";
 
 const KEY = "function_tests_published";
@@ -34,4 +34,8 @@ export async function getFunctionTests(clientId: number) {
 
 export async function getSelfReports(clientId: number) {
   return db.select().from(selfReports).where(eq(selfReports.clientId, clientId)).orderBy(asc(selfReports.date));
+}
+
+export async function getStrengthTests(clientId: number) {
+  return db.select().from(strengthTests).where(eq(strengthTests.clientId, clientId)).orderBy(asc(strengthTests.date), asc(strengthTests.id));
 }

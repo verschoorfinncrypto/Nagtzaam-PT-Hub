@@ -6,7 +6,8 @@ import { BodyProfileForm, MeasurementForm, MeasurementSummary, MeasurementTable 
 import { ProgressView } from "@/components/ProgressView";
 import { setFunctionTestsPublished, stopProgram, updateClient, viewAsClient } from "@/lib/actions";
 import { FunctionTestForm, FunctionTestResults, RetestHint, SelfReportList } from "@/components/function-tests";
-import { canSeeFunctionTests, getFunctionTests, getFunctionTestsPublished, getSelfReports } from "@/lib/function-tests-server";
+import { canSeeFunctionTests, getFunctionTests, getFunctionTestsPublished, getSelfReports, getStrengthTests } from "@/lib/function-tests-server";
+import { StrengthTestForms, StrengthTestResults } from "@/components/strength-tests";
 import { displayEmail, hasLogin, requireClientAccess, requireUser } from "@/lib/auth";
 import { InviteCard } from "@/components/InviteCard";
 import { mailConfigured } from "@/lib/mail";
@@ -24,9 +25,9 @@ export default async function ClientPage({
   const me = await requireUser("trainer");
   const { client } = await requireClientAccess(Number(params.id));
   const showTests = await canSeeFunctionTests();
-  const [tests, reports, testsPublished] = showTests
-    ? await Promise.all([getFunctionTests(client.id), getSelfReports(client.id), getFunctionTestsPublished()])
-    : [[], [], false];
+  const [tests, reports, testsPublished, strength] = showTests
+    ? await Promise.all([getFunctionTests(client.id), getSelfReports(client.id), getFunctionTestsPublished(), getStrengthTests(client.id)])
+    : [[], [], false, []];
   const [program, weights, recent, trainers, checkins] = await Promise.all([
     getActiveProgram(client.id),
     getBodyWeights(client.id, 3650),
@@ -151,6 +152,18 @@ export default async function ClientPage({
               <SelfReportList rows={reports} canDelete={false} />
             </div>
           </div>
+        </section>
+      )}
+
+      {showTests && (
+        <section className="card" id="krachttesten">
+          <div className="card-head">
+            <h2 className="h2">Krachttesten</h2>
+            <span className="body-sm muted">Voor personal en duo trajecten</span>
+          </div>
+          <StrengthTestResults rows={strength} canDelete />
+          <h3 className="h2">Krachttest invoeren voor {client.name.split(" ")[0]}</h3>
+          <StrengthTestForms clientId={client.id} />
         </section>
       )}
 

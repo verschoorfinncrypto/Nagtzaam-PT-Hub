@@ -25,6 +25,7 @@ import {
   rotationSlots,
   functionTests,
   selfReports,
+  strengthTests,
   type User,
 } from "@/db";
 import {
@@ -43,7 +44,7 @@ import {
 } from "./auth";
 import { parseNum, today } from "./format";
 import { canSeeFunctionTests, setFunctionTestsPublishedValue } from "./function-tests-server";
-import { TESTS, type TestKey } from "./function-tests";
+import { strengthKind, TESTS, type TestKey } from "./function-tests";
 
 export type FormResult = { error?: string; ok?: string };
 
@@ -895,4 +896,68 @@ export async function setFunctionTestsPublished(form: FormData) {
   revalidatePath("/", "layout");
   const back = String(form.get("back") ?? "");
   redirect(/^\/trainer\/clients\/\d+$/.test(back) ? `${back}?tests=${value}#functietesten` : "/trainer");
+}
+
+/* ---------- Krachttesten ---------- */
+
+/** Krachttest opslaan (trainer): 3RM/5RM, herhalingen tot falen of dynamometer links en rechts. */
+export async function saveStrengthTest(_: FormResult, form: FormData): Promise<FormResult> {
+  const me = await requireUser("trainer");
+  if (!(await canSeeFunctionTests())) return { error: "Krachttesten zijn nog niet beschikbaar." };
+  const clientId = Number(form.get("clientId"));
+  const kind = String(form.get("kind") ?? "");
+  const def = strengthKind(kind);
+  if (!def) return { error: "Onbekende test." };
+  const date = String(form.get("date") ?? today());
+  if (!isoDate.safeParse(date).success) return { error: "Ongeldige datum." };
+  if (date > today()) return { error: "Een datum in de toekomst kan niet." };
+  await requireClientAccess(clientId);
+  const exercise = String(form.get("exercise") ?? "").trim().slice(0, 60);
+  if (!exercise) return { error: kind === "dyn" ? "Vul de spiergroep in." : "Vul de oefening in." };
+  const note = String(form.get("note") ?? "").trim().slice(0, 300) || null;
+  const num = (k: string) => {
+    const raw = form.get(k);
+    return raw == null || String(raw).trim() === "" ? null : parseNum(raw);
+  };
+
+  const row = { clientId, date, kind, exercise, note, trainerId: me.id } as typeof strengthTests.$inferInsert;
+  if (kind === "rm") {
+    const reps = Number(form.get("reps"));
+    const w = num("weightKg");
+    if (reps !== 3 && reps !== 5) return { error: "Kies 3RM of 5RM." };
+    if (w == null || !Number.isFinite(w) || w <= 0 || w > 500) return { error: "Vul een gewicht in tussen 0 en 500 kg." };
+    row.reps = reps;
+    row.weightKg = Math.round(w * 4) / 4;
+  } else if (kind === "reps") {
+    const r = num("reps");
+    if (r == null || !Number.isInteger(r) || r < 0 || r > 300) return { error: "Vul het aantal herhalingen in (0 tot 300)." };
+    row.reps = r;
+  } else {
+    const l = num("left");
+    const r = num("right");
+    const unit = String(form.get("unit") ?? "kg");
+    if (unit !== "kg" && unit !== "N") return { error: "Kies kg of N." };
+    const max = unit === "N" ? 5000 : 500;
+    for (const [v, side] of [[l, "links"], [r, "rechts"]] as const) {
+      if (v != null && (!Number.isFinite(v) || v <= 0 || v > max)) return { error: `Kracht ${side}: vul een waarde in tussen 0 en ${max} ${unit}.` };
+    }
+    if (l == null && r == null) return { error: "Vul links, rechts of allebei in." };
+    row.left = l == null ? null : Math.round(l * 10) / 10;
+    row.right = r == null ? null : Math.round(r * 10) / 10;
+    row.unit = unit;
+  }
+  await db.insert(strengthTests).values(row);
+  revalidatePath("/", "layout");
+  return { ok: `${def.short} opgeslagen.` };
+}
+
+export async function deleteStrengthTest(form: FormData) {
+  await requireUser("trainer");
+  if (!(await canSeeFunctionTests())) return;
+  const id = Number(form.get("id"));
+  const [row] = await db.select().from(strengthTests).where(eq(strengthTests.id, id)).limit(1);
+  if (!row) return;
+  await requireClientAccess(row.clientId);
+  await db.delete(strengthTests).where(eq(strengthTests.id, id));
+  revalidatePath("/", "layout");
 }

@@ -207,7 +207,7 @@ export const appSettings = pgTable("app_settings", {
 });
 
 /**
- * Functietesten (OARSI-testen zonder apparatuur), afgenomen en ingevuld door een trainer.
+ * Functietesten (OARSI-testen plus handknijpkracht), afgenomen en ingevuld door een trainer.
  * Eén rij per cliënt per dag; lege velden = test niet gedaan. Definities in src/lib/function-tests.ts.
  */
 export const functionTests = pgTable(
@@ -220,12 +220,38 @@ export const functionTests = pgTable(
     tugSec: doublePrecision("tug_sec"),
     walk40Sec: doublePrecision("walk40_sec"),
     walk6minM: integer("walk6min_m"),
+    gripLeftKg: doublePrecision("grip_left_kg"),
+    gripRightKg: doublePrecision("grip_right_kg"),
     aid: text("aid"),
     note: text("note"),
     trainerId: integer("trainer_id").references((): AnyPgColumn => users.id, { onDelete: "set null" }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [uniqueIndex("function_tests_client_date_uq").on(t.clientId, t.date)],
+);
+
+/**
+ * Krachttesten voor personal en duo trajecten, ingevuld door een trainer. Meerdere per dag mogelijk.
+ * kind: "rm" (3RM/5RM: reps + weightKg), "reps" (herhalingen tot falen: reps), "dyn" (dynamometer: left/right + unit).
+ */
+export const strengthTests = pgTable(
+  "strength_tests",
+  {
+    id: serial("id").primaryKey(),
+    clientId: integer("client_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    date: date("date").notNull(),
+    kind: text("kind").notNull(),
+    exercise: text("exercise").notNull(),
+    reps: integer("reps"),
+    weightKg: doublePrecision("weight_kg"),
+    left: doublePrecision("left_value"),
+    right: doublePrecision("right_value"),
+    unit: text("unit"),
+    note: text("note"),
+    trainerId: integer("trainer_id").references((): AnyPgColumn => users.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("strength_tests_client_idx").on(t.clientId, t.date)],
 );
 
 /** Subjectieve ervaring, ingevuld door de cliënt zelf: pijn afgelopen week en hoe het gaat vergeleken met de start. */
@@ -245,4 +271,5 @@ export const selfReports = pgTable(
 
 export type User = typeof users.$inferSelect;
 export type FunctionTest = typeof functionTests.$inferSelect;
+export type StrengthTest = typeof strengthTests.$inferSelect;
 export type SelfReport = typeof selfReports.$inferSelect;
