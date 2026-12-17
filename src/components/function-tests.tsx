@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { FunctionTest, SelfReport } from "@/db";
-import { deleteFunctionTest, deleteSelfReport, saveFunctionTest, saveSelfReport } from "@/lib/actions";
+import { deleteFunctionTest, deleteGroupTest, deleteSelfReport, saveFunctionTest, saveGroupTest, saveSelfReport } from "@/lib/actions";
 import { shortDate, today } from "@/lib/format";
 import { CHANGE_OPTIONS, changeLabel, formatTest, RETEST_DAYS, speed40, TESTS, type TestDef, type TestKey } from "@/lib/function-tests";
 import { ActionForm } from "./ActionForm";
@@ -12,7 +12,10 @@ function daysBetween(a: string, b: string) {
   return Math.round((new Date(b + "T12:00:00Z").getTime() - new Date(a + "T12:00:00Z").getTime()) / 86400000);
 }
 
-function seriesOf(rows: FunctionTest[], key: TestKey) {
+/** Een testdag: van een cliënt op naam of van een anonieme groepsdeelnemer. */
+export type TestRow = Pick<FunctionTest, "id" | "date" | "aid" | "note" | TestKey> & { pain?: number | null };
+
+function seriesOf(rows: TestRow[], key: TestKey) {
   return rows.filter((r) => r[key] != null).map((r) => ({ date: r.date, value: r[key] as number }));
 }
 
@@ -29,11 +32,12 @@ function Diff({ t, from, to, label }: { t: TestDef; from: number; to: number; la
   );
 }
 
-/** Invoer door de trainer. */
-export function FunctionTestForm({ clientId }: { clientId: number }) {
+/** Invoer door de trainer, voor een cliënt op naam of een groepsdeelnemer. */
+export function FunctionTestForm({ clientId, participantId }: { clientId?: number; participantId?: number }) {
+  const group = participantId != null;
   return (
-    <ActionForm action={saveFunctionTest} submitLabel="Testresultaten opslaan" resetOnOk>
-      <input type="hidden" name="clientId" value={clientId} />
+    <ActionForm action={group ? saveGroupTest : saveFunctionTest} submitLabel="Testresultaten opslaan" resetOnOk>
+      {group ? <input type="hidden" name="participantId" value={participantId} /> : <input type="hidden" name="clientId" value={clientId} />}
       <label className="field" style={{ maxWidth: 220 }}>
         <span className="label">Datum</span>
         <input name="date" type="date" defaultValue={today()} max={today()} required />
@@ -60,6 +64,15 @@ export function FunctionTestForm({ clientId }: { clientId: number }) {
             {AIDS.map((a) => <option key={a} value={a}>{a}</option>)}
           </select>
         </label>
+        {group && (
+          <label className="field">
+            <span className="label">Pijn vandaag (0–10)</span>
+            <select name="pain" defaultValue="">
+              <option value="">–</option>
+              {Array.from({ length: 11 }, (_, i) => <option key={i} value={i}>{i}</option>)}
+            </select>
+          </label>
+        )}
         <label className="field">
           <span className="label">Notitie (optioneel)</span>
           <input name="note" maxLength={300} placeholder="Bijv. pijn bij keren, stoel 45 cm" />
@@ -76,11 +89,14 @@ export function FunctionTestResults({
   test,
   baseHref,
   canDelete,
+  group = false,
 }: {
-  rows: FunctionTest[];
+  rows: TestRow[];
   test?: string;
   baseHref: string;
   canDelete: boolean;
+  /** Groepsdeelnemer: verwijderen via de groepsactie en een kolom voor pijn. */
+  group?: boolean;
 }) {
   if (!rows.length) return <div className="empty">Nog geen testresultaten.</div>;
   const series = TESTS.map((t) => ({ t, pts: seriesOf(rows, t.key) })).filter((x) => x.pts.length > 0);
@@ -129,6 +145,7 @@ export function FunctionTestResults({
             <tr>
               <th>Datum</th>
               {TESTS.map((t) => <th key={t.key}>{t.short}</th>)}
+              {group && <th>Pijn</th>}
               <th>Hulpmiddel</th>
               <th>Notitie</th>
               {canDelete && <th aria-label="Acties" />}
@@ -141,11 +158,12 @@ export function FunctionTestResults({
                 {TESTS.map((t) => (
                   <td key={t.key} style={{ whiteSpace: "nowrap" }}>{r[t.key] != null ? formatTest(t.key, r[t.key] as number) : <span className="muted">–</span>}</td>
                 ))}
+                {group && <td>{r.pain != null ? `${r.pain}/10` : <span className="muted">–</span>}</td>}
                 <td className="muted">{r.aid ?? "–"}</td>
                 <td className="muted">{r.note}</td>
                 {canDelete && (
                   <td style={{ textAlign: "right" }}>
-                    <form action={deleteFunctionTest}>
+                    <form action={group ? deleteGroupTest : deleteFunctionTest}>
                       <input type="hidden" name="id" value={r.id} />
                       <button className="btn btn-ghost btn-sm" type="submit" aria-label={`Test ${shortDate(r.date)} verwijderen`}>Verwijder</button>
                     </form>
@@ -161,7 +179,7 @@ export function FunctionTestResults({
 }
 
 /** Wanneer is de volgende test aan de beurt? */
-export function RetestHint({ rows }: { rows: FunctionTest[] }) {
+export function RetestHint({ rows }: { rows: TestRow[] }) {
   if (!rows.length) return <span className="tag">Nog geen nulmeting</span>;
   const last = rows[rows.length - 1].date;
   const days = daysBetween(last, today());

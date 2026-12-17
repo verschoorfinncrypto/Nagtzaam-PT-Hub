@@ -26,6 +26,8 @@ import {
   functionTests,
   selfReports,
   strengthTests,
+  testParticipants,
+  groupTests,
   type User,
 } from "@/db";
 import {
@@ -815,6 +817,19 @@ export async function changePassword(_: FormResult, form: FormData): Promise<For
 
 /* ---------- Functietesten ---------- */
 
+/** Leest de testwaarden uit een formulier; lege velden worden overgeslagen. */
+function parseTestValues(form: FormData): { values: Partial<Record<TestKey, number>> } | { error: string } {
+  const values: Partial<Record<TestKey, number>> = {};
+  for (const t of TESTS) {
+    const raw = form.get(t.key);
+    if (raw == null || String(raw).trim() === "") continue;
+    const n = parseNum(raw);
+    if (!Number.isFinite(n) || n < t.min || n > t.max) return { error: `${t.label}: vul een waarde in tussen ${t.min} en ${t.max} ${t.unit}.` };
+    values[t.key] = t.step === "1" ? Math.round(n) : Math.round(n * 10) / 10;
+  }
+  return { values };
+}
+
 /** Functietest opslaan (trainer). Op dezelfde dag vult een tweede invoer de eerste aan. */
 export async function saveFunctionTest(_: FormResult, form: FormData): Promise<FormResult> {
   const me = await requireUser("trainer");
@@ -825,14 +840,9 @@ export async function saveFunctionTest(_: FormResult, form: FormData): Promise<F
   if (date > today()) return { error: "Een datum in de toekomst kan niet." };
   await requireClientAccess(clientId);
 
-  const values: Partial<Record<TestKey, number>> = {};
-  for (const t of TESTS) {
-    const raw = form.get(t.key);
-    if (raw == null || String(raw).trim() === "") continue;
-    const n = parseNum(raw);
-    if (!Number.isFinite(n) || n < t.min || n > t.max) return { error: `${t.label}: vul een waarde in tussen ${t.min} en ${t.max} ${t.unit}.` };
-    values[t.key] = t.step === "1" ? Math.round(n) : Math.round(n * 10) / 10;
-  }
+  const parsed = parseTestValues(form);
+  if ("error" in parsed) return { error: parsed.error };
+  const values = parsed.values;
   if (!Object.keys(values).length) return { error: "Vul minstens één testresultaat in." };
   const aid = String(form.get("aid") ?? "").trim().slice(0, 60) || null;
   const note = String(form.get("note") ?? "").trim().slice(0, 300) || null;
@@ -960,4 +970,79 @@ export async function deleteStrengthTest(form: FormData) {
   await requireClientAccess(row.clientId);
   await db.delete(strengthTests).where(eq(strengthTests.id, id));
   revalidatePath("/", "layout");
+}
+
+/* ---------- Groepstesten (anonieme deelnemers) ---------- */
+
+export async function createParticipant(_: FormResult, form: FormData): Promise<FormResult> {
+  const me = await requireUser("trainer");
+  if (!(await canSeeFunctionTests())) return { error: "Testen zijn nog niet beschikbaar." };
+  const label = String(form.get("label") ?? "").trim().slice(0, 40);
+  if (!label) return { error: "Vul een label in, bijvoorbeeld initialen of een nummer." };
+  const groupLabel = String(form.get("groupLabel") ?? "").trim().slice(0, 40) || null;
+  const note = String(form.get("note") ?? "").trim().slice(0, 200) || null;
+  const [p] = await db.insert(testParticipants).values({ label, groupLabel, note, createdBy: me.id }).returning({ id: testParticipants.id });
+  revalidatePath("/trainer/groups/testen");
+  redirect(`/trainer/groups/testen/${p.id}`);
+}
+
+export async function updateParticipant(_: FormResult, form: FormData): Promise<FormResult> {
+  await requireUser("trainer");
+  if (!(await canSeeFunctionTests())) return { error: "Testen zijn nog niet beschikbaar." };
+  const id = Number(form.get("id"));
+  const label = String(form.get("label") ?? "").trim().slice(0, 40);
+  if (!label) return { error: "Vul een label in." };
+  const groupLabel = String(form.get("groupLabel") ?? "").trim().slice(0, 40) || null;
+  const note = String(form.get("note") ?? "").trim().slice(0, 200) || null;
+  const active = form.get("active") === "on";
+  await db.update(testParticipants).set({ label, groupLabel, note, active }).where(eq(testParticipants.id, id));
+  revalidatePath("/trainer/groups/testen", "layout");
+  return { ok: "Opgeslagen." };
+}
+
+export async function deleteParticipant(form: FormData) {
+  await requireUser("trainer");
+  if (!(await canSeeFunctionTests())) return;
+  const id = Number(form.get("id"));
+  await db.delete(testParticipants).where(eq(testParticipants.id, id));
+  revalidatePath("/trainer/groups/testen", "layout");
+  redirect("/trainer/groups/testen?deleted=1");
+}
+
+export async function saveGroupTest(_: FormResult, form: FormData): Promise<FormResult> {
+  const me = await requireUser("trainer");
+  if (!(await canSeeFunctionTests())) return { error: "Testen zijn nog niet beschikbaar." };
+  const participantId = Number(form.get("participantId"));
+  const [p] = await db.select({ id: testParticipants.id }).from(testParticipants).where(eq(testParticipants.id, participantId)).limit(1);
+  if (!p) return { error: "Deelnemer niet gevonden." };
+  const date = String(form.get("date") ?? today());
+  if (!isoDate.safeParse(date).success) return { error: "Ongeldige datum." };
+  if (date > today()) return { error: "Een datum in de toekomst kan niet." };
+  const parsed = parseTestValues(form);
+  if ("error" in parsed) return { error: parsed.error };
+  const values = parsed.values;
+  const painRaw = String(form.get("pain") ?? "").trim();
+  const pain = painRaw === "" ? null : Number(painRaw);
+  if (pain != null && (!Number.isInteger(pain) || pain < 0 || pain > 10)) return { error: "Kies een pijnscore van 0 tot 10." };
+  if (!Object.keys(values).length && pain == null) return { error: "Vul minstens één testresultaat in." };
+  const aid = String(form.get("aid") ?? "").trim().slice(0, 60) || null;
+  const note = String(form.get("note") ?? "").trim().slice(0, 300) || null;
+  const set: Record<string, unknown> = { ...values, trainerId: me.id };
+  if (pain != null) set.pain = pain;
+  if (aid) set.aid = aid;
+  if (note) set.note = note;
+  await db
+    .insert(groupTests)
+    .values({ participantId, date, pain, aid, note, trainerId: me.id, ...values })
+    .onConflictDoUpdate({ target: [groupTests.participantId, groupTests.date], set });
+  revalidatePath("/trainer/groups/testen", "layout");
+  return { ok: "Testresultaten opgeslagen." };
+}
+
+export async function deleteGroupTest(form: FormData) {
+  await requireUser("trainer");
+  if (!(await canSeeFunctionTests())) return;
+  const id = Number(form.get("id"));
+  await db.delete(groupTests).where(eq(groupTests.id, id));
+  revalidatePath("/trainer/groups/testen", "layout");
 }

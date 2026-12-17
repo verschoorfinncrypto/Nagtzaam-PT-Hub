@@ -3,17 +3,19 @@ import { TrainerFilterBar } from "@/components/TrainerFilter";
 import { requireUser } from "@/lib/auth";
 import { countUnassigned, getTrainerPrograms, getTrainers, parseTrainerFilter } from "@/lib/data";
 import { shortDate } from "@/lib/format";
+import { canSeeFunctionTests } from "@/lib/function-tests-server";
 
 export const metadata = { title: "Personal & duo schema's" };
 
 export default async function SchemasPage({ searchParams }: { searchParams: { saved?: string; trainer?: string; msg?: string } }) {
   const me = await requireUser("trainer");
   const filter = parseTrainerFilter(searchParams.trainer, me.id);
-  const [list, all, trainers, unassigned] = await Promise.all([
+  const [list, all, trainers, unassigned, showTests] = await Promise.all([
     getTrainerPrograms(filter),
     getTrainerPrograms("all"),
     getTrainers(),
     countUnassigned(),
+    canSeeFunctionTests(),
   ]);
   const saved = searchParams.saved ? all.find((r) => r.client_id === Number(searchParams.saved)) : undefined;
   const withProgram = list.filter((r) => r.program_id);
@@ -28,7 +30,10 @@ export default async function SchemasPage({ searchParams }: { searchParams: { sa
             {withProgram.length} actief · {without.length} {without.length === 1 ? "cliënt" : "cliënten"} zonder schema
           </p>
         </div>
-        <Link href="/trainer/schemas/new" className="btn btn-primary">Nieuw schema</Link>
+        <div className="actions">
+          {showTests && <Link href="/trainer/schemas/testen" className="btn">Testen</Link>}
+          <Link href="/trainer/schemas/new" className="btn btn-primary">Nieuw schema</Link>
+        </div>
       </div>
 
       {searchParams.msg && <p className="notice" role="status">{searchParams.msg.slice(0, 200)}</p>}

@@ -5,12 +5,13 @@ import { ProgramDays } from "@/components/overview";
 import { longDate, shortDate, today } from "@/lib/format";
 import { cycleWeeks, DAY_LABEL, nextTraining, schemaNumber, slotName, VARIANTS } from "@/lib/rotation-rules";
 import { canSeeRotation, getRotationOverview, getRotationStart, getRotationToday } from "@/lib/rotation";
+import { canSeeFunctionTests } from "@/lib/function-tests-server";
 
 export const metadata = { title: "Groepsschema's" };
 
 export default async function GroupsPage({ searchParams }: { searchParams: { deleted?: string } }) {
   const me = await requireUser("trainer");
-  const [list, rot, showRot, rotation, rotStart] = await Promise.all([getGroups(), getRotationToday(), canSeeRotation(me), getRotationOverview(), getRotationStart()]);
+  const [list, rot, showRot, rotation, rotStart, showTests] = await Promise.all([getGroups(), getRotationToday(), canSeeRotation(me), getRotationOverview(), getRotationStart(), canSeeFunctionTests()]);
   const now = nextTraining(today(), rotStart);
   const blocks = cycleWeeks(rotStart, now.date).map((p) => ({ ...p, block: p.week, items: VARIANTS.map((v) => rotation.find((r) => r.block === p.week && r.variant === v)) }));
   return (
@@ -20,7 +21,10 @@ export default async function GroupsPage({ searchParams }: { searchParams: { del
           <h1 className="h1">Groepsschema&apos;s</h1>
           <p className="muted">{showRot ? "Het schema van vandaag staat hieronder klaar." : "Groepstrainingen met één schema voor iedereen; log de sessie in één keer voor alle aanwezigen."}</p>
         </div>
-        <Link href="/trainer/groups/new" className="btn btn-primary">Nieuwe groep</Link>
+        <div className="actions">
+          {showTests && <Link href="/trainer/groups/testen" className="btn">Groepstesten</Link>}
+          <Link href="/trainer/groups/new" className="btn btn-primary">Nieuwe groep</Link>
+        </div>
       </div>
       {showRot && rot.program && (
         <section className="stack" id="vandaag">

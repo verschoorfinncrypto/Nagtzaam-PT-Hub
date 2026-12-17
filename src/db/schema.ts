@@ -231,6 +231,43 @@ export const functionTests = pgTable(
 );
 
 /**
+ * Deelnemers aan de groepstrainingen voor de functietesten. Geen account en niet gekoppeld aan een cliënt:
+ * alleen een herkenbaar label (bijv. initialen of een nummer) zodat de voortgang te volgen is.
+ */
+export const testParticipants = pgTable("test_participants", {
+  id: serial("id").primaryKey(),
+  label: text("label").notNull(),
+  /** Groepsuur, vrije tekst, bijv. "ma 9:00". */
+  groupLabel: text("group_label"),
+  note: text("note"),
+  active: boolean("active").notNull().default(true),
+  createdBy: integer("created_by").references((): AnyPgColumn => users.id, { onDelete: "set null" }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** Functietesten van een groepsdeelnemer, zelfde testen als bij cliënten plus pijn op de testdag. */
+export const groupTests = pgTable(
+  "group_tests",
+  {
+    id: serial("id").primaryKey(),
+    participantId: integer("participant_id").notNull().references(() => testParticipants.id, { onDelete: "cascade" }),
+    date: date("date").notNull(),
+    chairStand: integer("chair_stand"),
+    tugSec: doublePrecision("tug_sec"),
+    walk40Sec: doublePrecision("walk40_sec"),
+    walk6minM: integer("walk6min_m"),
+    gripLeftKg: doublePrecision("grip_left_kg"),
+    gripRightKg: doublePrecision("grip_right_kg"),
+    pain: integer("pain"),
+    aid: text("aid"),
+    note: text("note"),
+    trainerId: integer("trainer_id").references((): AnyPgColumn => users.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("group_tests_participant_date_uq").on(t.participantId, t.date)],
+);
+
+/**
  * Krachttesten voor personal en duo trajecten, ingevuld door een trainer. Meerdere per dag mogelijk.
  * kind: "rm" (3RM/5RM: reps + weightKg), "reps" (herhalingen tot falen: reps), "dyn" (dynamometer: left/right + unit).
  */
@@ -272,4 +309,6 @@ export const selfReports = pgTable(
 export type User = typeof users.$inferSelect;
 export type FunctionTest = typeof functionTests.$inferSelect;
 export type StrengthTest = typeof strengthTests.$inferSelect;
+export type TestParticipant = typeof testParticipants.$inferSelect;
+export type GroupTest = typeof groupTests.$inferSelect;
 export type SelfReport = typeof selfReports.$inferSelect;
